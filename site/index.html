@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kids World: a free 3D play park that shows how things work</title>
-<meta name="description" content="Launch a rocket, build a town and press 36 exhibits that show how the world works. Free, in your browser. No ads, no accounts, nothing to buy.">
-<meta property="og:title" content="Kids World: press it, see how it works">
-<meta property="og:description" content="A free 3D play park for curious children. No ads, no accounts, nothing to buy.">
+<title>Kids World: a free VR play park for the Oculus Go</title>
+<meta name="description" content="Stand in a play park where every toy shows how something works. Free for the Oculus Go, with an Install button on this site. You can try it in your browser first.">
+<meta property="og:title" content="Kids World, free for the Oculus Go">
+<meta property="og:description" content="A VR play park that shows how things work. Install it from the website, or try it in your browser.">
 <meta property="og:image" content="https://backymacky.github.io/kids-world/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#5aa5e0">
 <link rel="icon" href="img/icon.png">
-<link rel="stylesheet" href="style.css?v=6733cead">
+<link rel="stylesheet" href="style.css?v=cd34bf46">
 </head>
 <body>
 <header class="top"><a class="brand" href="index.html"><img src="img/icon.png" alt="" width="44" height="44">Kids World</a>
-<nav aria-label="Pages"><a href="#places">What's inside</a><a href="coloring.html">Coloring pages</a><a href="grown-ups.html">Parents and teachers</a><a href="install.html">Oculus Go</a></nav>
-<a class="button small" href="play/">Play now</a></header>
+<nav aria-label="Pages"><a href="#places">What's inside</a><a href="play/">Try it in the browser</a><a href="coloring.html">Coloring pages</a><a href="grown-ups.html">Parents and teachers</a></nav>
+<a class="button small" href="install.html">Install it free</a></header>
 <main>
 
 <section class="hero" id="hero">
@@ -24,16 +24,38 @@
 <img class="still" src="img/park.jpg" alt="A green dinosaur, a red and white rocket, an elephant with a crown and a rainbow piano in a sunny park" width="1600" height="900">
 <div class="pitch">
 <h1>Press it.<br>See how it works.</h1>
-<p>A free 3D play park for curious children. Launch the rocket, then find out how a heart beats and where rain comes from.</p>
-<p class="acts"><a class="button big" href="play/">Play now</a><button class="button big light" type="button" id="wake" hidden>Turn the sound on</button></p>
+<p>A free VR play park for your Oculus Go. Launch the rocket, then find out how a heart beats and where rain comes from.</p>
+<p class="acts"><a class="button big" href="install.html">Install it free</a><a class="later" href="play/">or try it in the browser</a></p>
+<p class="facts"><span>13 and up</span><span>Works offline</span><span>No account</span><span>No ads</span></p>
 </div>
 <p class="bubble" id="bubble" role="status">Go on, tap the dinosaur.</p>
+<button class="button light small sound" type="button" id="wake" hidden>Turn the sound on</button>
 </section>
 
-<ul class="promise" aria-label="Our promise"><li>Free</li><li>No ads</li><li>No accounts</li><li>Nothing to buy</li><li>Opens in your browser</li></ul>
+<section class="sheet" id="headset"><div class="in two">
+<div><h2>Your Go still works. New apps stopped coming.</h2>
+<p class="lead">Meta closed the Oculus Go shop to new apps in 2020. The headset in your drawer is still fine.</p>
+<p>So here is something new for it. You stand in the middle of the park. Point at a toy and pull the trigger, or just look at it. Everything is on the headset, so it needs no internet.</p>
+<p class="age"><b>13 and up.</b> The headset's safety guide says it is not for children under 13. Younger children can <a href="play/">play the same park in the browser</a>, with you beside them.</p>
+<p class="acts"><a class="button" href="install.html">Put it on my Go</a></p></div>
+<figure><img src="img/go-park.jpg" alt="The play park as the Oculus Go shows it" width="1280" height="720"><figcaption>A real picture taken on an Oculus Go</figcaption></figure>
+</div></section>
+
+<section class="sheet tint" id="start"><div class="in">
+<h2>From here to the play park</h2>
+<ol class="track">
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="6" width="30" height="52" rx="6" class="k"/><rect x="21" y="14" width="22" height="35" class="w"/><rect x="24" y="25" width="16" height="10" rx="5" class="t"/><circle cx="35" cy="30" r="3.5" class="w"/></svg><b>Developer mode</b><span>In Meta's phone app. Once.</span></li>
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="10" width="56" height="36" rx="4" class="k"/><rect x="9" y="15" width="46" height="26" class="t"/><path d="M19 54h26" class="l"/></svg><b>USB driver</b><span>Windows only. Once.</span></li>
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M2 32h26" class="l"/><rect x="26" y="20" width="20" height="24" rx="3" class="k"/><path d="M46 26h12v12H46z" class="o"/></svg><b>Cable</b><span>Headset to computer.</span></li>
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="16" width="60" height="32" rx="8" class="s"/><path d="M32 23v15m-7-6 7 7 7-7" class="l"/></svg><b>Install</b><span>One button on this site.</span></li>
+<li><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4q12 12 12 28v16H20V32Q20 16 32 4z" class="c"/><path d="M20 34 10 50h10M44 34l10 16H44" class="s"/><circle cx="32" cy="27" r="6" class="w"/><path d="M26 54h12" class="l"/></svg><b>Play</b><span>You are in the park.</span></li>
+</ol>
+<p class="acts"><a class="button big" href="install.html">Take me through it</a><a class="more" href="install.html#step-3">I did this before, skip to the cable</a></p>
+<p>The guide shows one step at a time and skips what you don't need. The first step is the fiddly one, because it depends on Meta's app. We tell you what to try when it gets stuck.</p>
+</div></section>
 
 <section class="sheet" id="exhibits"><div class="in stagewrap">
-<div class="words"><h2>Three presses, one idea</h2>
+<div class="words"><h2>Try one here: three presses, one idea</h2>
 <p>Every exhibit is a working model. Each press moves it on one step, says one short sentence and shows it happen.</p>
 <div class="rings" id="rings" role="group" aria-label="Choose a ring"></div></div>
 <div class="stage"><canvas id="exhibit" tabindex="0" aria-label="One exhibit. Press it to see the next step."></canvas>
@@ -43,6 +65,7 @@
 
 <section class="sheet tint" id="places"><div class="in">
 <h2>Six places, 36 exhibits</h2>
+<p class="lead">All of this is on the headset. Tap one to try it in the browser.</p>
 <div class="tiles">
 <a class="tile" href="play/#exhibits-0"><img src="img/ring-0.jpg" alt="Exhibits about nature on stone stands in a garden with pink blossom trees" width="960" height="540" loading="lazy"><h3>Nature</h3><p><b>A blossom garden.</b> Seeds, butterflies, chicks, bees, rain and who eats what.</p></a>
 <a class="tile" href="play/#exhibits-1"><img src="img/ring-1.jpg" alt="A globe, a small Moon model and a rainbow drop in a desert with a volcano" width="960" height="540" loading="lazy"><h3>Earth and sky</h3><p><b>A desert by the sea.</b> A volcano, day and night, the Moon, rainbows, ice and wind.</p></a>
@@ -66,13 +89,14 @@
 </div></div></section>
 
 <section class="sheet tint" id="first"><div class="in">
-<h2>Your first ten minutes together</h2>
+<h2>No Go, or under 13? Play it in the browser</h2>
+<p class="lead">The same park opens on a computer, tablet or phone, with nothing to install. A plan for your first ten minutes together:</p>
 <ol class="three">
 <li><img src="img/step-play.jpg" alt="The rocket taking off in the play park" width="640" height="400" loading="lazy"><h3>Let them set things off</h3><p>Start in the play park. Say nothing for a minute. Ask: <q>What do you think that one does?</q></p></li>
 <li><img src="img/step-press.jpg" alt="The heart exhibit with blood going round" width="640" height="400" loading="lazy"><h3>Press one exhibit three times</h3><p>Before the last press, ask: <q>What do you think happens next?</q></p></li>
 <li><img src="play/art/rest.jpg" alt="A sleeping toy rabbit on a window sill at night" width="640" height="360" loading="lazy"><h3>Stop, and find it for real</h3><p>Feel your own heartbeat. Look for a cloud. Then close the screen.</p></li>
 </ol>
-<p class="acts"><a class="button" href="play/">Start playing</a><a class="more" href="grown-ups.html">Lesson plan, topics and questions to ask</a></p>
+<p class="acts"><a class="button" href="play/">Play in the browser</a><a class="more" href="grown-ups.html">Lesson plan, topics and questions to ask</a></p>
 </div></section>
 
 <section class="sheet" id="coloring"><div class="in">
@@ -82,26 +106,23 @@
 <p class="acts"><a class="button" href="coloring.html">See all four</a></p>
 </div></section>
 
-<section class="sheet tint" id="headset"><div class="in two">
-<div><h2>Have an old Oculus Go?</h2>
-<p>Put the whole of Kids World on it and stand in the middle of the park. It works without internet once it is installed.</p>
-<p class="age"><b>13 and up.</b> The headset's safety guide says it is not for children under 13. Younger children can play everything here in the browser, with you beside them.</p>
-<p class="acts"><a class="button" href="install.html">Install it on a Go</a></p></div>
-<figure><img src="img/go-park.jpg" alt="The play park as the Oculus Go shows it" width="1280" height="720" loading="lazy"><figcaption>A real picture taken on an Oculus Go</figcaption></figure>
-</div></section>
+
 
 <section class="sheet" id="questions"><div class="in narrow">
 <h2>Questions</h2>
-<details><summary>What does it cost?</summary><p>Nothing. There are no ads, no purchases and no paid version.</p></details>
+<details><summary>What does it cost?</summary><p>Nothing. There are no ads, no purchases and no paid version. Meta closed the Go's shop to new apps in 2020, so we give it away here instead.</p></details>
 <details><summary>What do you know about my child?</summary><p>Nothing. There is no account, no cookie and no tracking, and nothing they do is saved. The website is hosted by GitHub, which logs visitors' internet addresses to keep its service safe. <a href="privacy.html">Privacy in plain words</a></p></details>
-<details><summary>Which device do I need?</summary><p>A computer, tablet or phone with an up-to-date browser. A bigger screen is nicer. The 3D models are made on your own device, so it opens fast.</p></details>
+<details><summary>Which headset do I need?</summary><p>An Oculus Go, 32 or 64 GB. This version is not made for a Quest, a phone headset or a PC headset.</p></details>
+<details><summary>Do I need the internet?</summary><p>Only to install it. The download is about 200 MB; keep about 500 MB free on the headset. After that it works anywhere.</p></details>
+<details><summary>My controller is broken. Can I still play?</summary><p>Yes. Look at a toy or a button until the ring fills.</p></details>
+<details><summary>What do I need for the browser version?</summary><p>A computer, tablet or phone with an up-to-date browser. A bigger screen is nicer. The 3D models are made on your own device, so it opens fast.</p></details>
 <details><summary>Which ages is it for?</summary><p>The play park, exhibits and picture tasks are made for about 4 to 8. The experiments and field guide are for about 7 and up. Sit with younger children. The headset version is for 13 and up.</p></details>
 <details><summary>Which language?</summary><p>English. The narrator reads everything aloud. A few buttons also come in Spanish, French, German and Japanese.</p></details>
 <details><summary>Is it proven to teach?</summary><p>No study has been done. It follows published advice for children's learning apps, and every fact has a source. <a href="grown-ups.html#sources">See the sources</a></p></details>
 <details><summary>Who made the pictures and the voice?</summary><p>The paintings were made with AI, and the narrator is a computer voice. The films and photos are real. <a href="credits.html">All credits</a></p></details>
 </div></section>
 </main>
-<footer><div class="in"><p><a href="play/">Play</a><a href="coloring.html">Coloring pages</a><a href="grown-ups.html">Parents and teachers</a><a href="install.html">Oculus Go</a><a href="privacy.html">Privacy</a><a href="credits.html">Credits</a><a href="https://github.com/backyMacky/kids-world">GitHub</a></p>
+<footer><div class="in"><p><a href="install.html">Install on a Go</a><a href="play/">Play in the browser</a><a href="coloring.html">Coloring pages</a><a href="grown-ups.html">Parents and teachers</a><a href="privacy.html">Privacy</a><a href="credits.html">Credits</a><a href="https://github.com/backyMacky/kids-world">GitHub</a></p>
 <p class="tip">For grown-ups: everything here is free. If you like, you can <a href="https://buymeacoffee.com/bloombrine">buy the maker a coffee</a>. It unlocks nothing.</p>
 <p class="fine">Not connected to or endorsed by Meta, NASA, NOAA, the National Park Service or Google.</p></div></footer>
 <script defer src="kids-toys.js?v=a8f3e055"></script>

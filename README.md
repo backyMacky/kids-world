@@ -6,28 +6,60 @@
 <img src="docs/readme-assets/price.svg" alt="Price: free">
 <img src="docs/readme-assets/ads.svg" alt="Adverts: none">
 <img src="docs/readme-assets/accounts.svg" alt="Accounts: none">
-<img src="docs/readme-assets/browser.svg" alt="Runs in your browser">
+<img src="docs/readme-assets/headset.svg" alt="Headset: Oculus Go">
+<img src="docs/readme-assets/internet.svg" alt="Works offline">
 <img src="docs/readme-assets/version.svg" alt="Newest version">
 </p>
 
-<p align="center"><b>Press it. See how it works.</b><br>A free 3D play park for curious children, about 4 to 8, with an adult beside them.</p>
+<p align="center"><b>Press it. See how it works.</b><br>A free VR play park for your Oculus Go, for ages 13 and up.</p>
 
-<p align="center"><a href="https://backymacky.github.io/kids-world/play/"><img src="docs/assets/play.svg" alt="Play in your browser" width="420"></a></p>
+<p align="center"><a href="https://backymacky.github.io/kids-world/install.html"><img src="docs/assets/install.svg" alt="Install it from the website" width="420"></a></p>
 
 <p align="center">
-<a href="https://backymacky.github.io/kids-world/"><b>Website</b></a> ·
-<a href="https://backymacky.github.io/kids-world/grown-ups.html">For parents and teachers</a> ·
+<a href="https://backymacky.github.io/kids-world/install.html"><b>Install guide</b></a> ·
+<a href="https://backymacky.github.io/kids-world/play/">Try it in the browser</a> ·
 <a href="#what-is-inside">What is inside</a> ·
-<a href="#on-an-oculus-go">Oculus Go</a> ·
 <a href="#tested-and-not-tested">Tested</a> ·
-<a href="https://github.com/backyMacky/kids-world/releases/latest">Downloads</a> ·
-<a href="https://backymacky.github.io/kids-world/coloring.html">Coloring pages</a>
+<a href="https://github.com/backyMacky/kids-world/releases/latest">All downloads</a> ·
+<a href="https://backymacky.github.io/kids-world/">Website</a>
 </p>
 
-<p align="center"><a href="https://backymacky.github.io/kids-world/play/"><img src="site/img/park.jpg" alt="A green dinosaur, a rocket, an elephant with a crown and a rainbow piano in a sunny 3D park" width="880"></a><br><sub>The play park, drawn by the app in a browser.</sub></p>
+<p align="center"><a href="https://backymacky.github.io/kids-world/install.html"><img src="site/img/go-park.jpg" alt="A green dinosaur, a rocket, an elephant with a crown and a rainbow piano, as the Oculus Go shows them" width="880"></a><br><sub>A real picture, taken on an Oculus Go.</sub></p>
 
 Launch the rocket. Make the elephant spray water. Then press an exhibit and find out how a heart beats, where
 rain comes from or how a bat finds its dinner. Everything is read aloud, and nothing is for sale.
+
+## Install
+
+<p align="center"><img src="docs/assets/flow.svg" alt="Five steps: developer mode, USB driver, plug in, press Install, play" width="880"></p>
+
+**You need** an Oculus Go, a computer, and a micro-USB cable that carries data.
+
+1. **Turn on developer mode** in Meta's phone app. Once.
+2. **Windows only:** add [Meta's USB driver](https://developers.meta.com/horizon/downloads/package/oculus-adb-drivers/). Once.
+3. **Plug the headset into your computer.**
+4. **Open the [install page](https://backymacky.github.io/kids-world/install.html) in Chrome or Edge and press Install.** Put the headset on and allow USB debugging.
+5. **On the headset,** open Library, then Unknown Sources, then Kids World.
+
+Stuck? Meta's app often gets stuck with a Go. The [full guide](https://backymacky.github.io/kids-world/install.html) lists what to try.
+
+<details><summary><b>Other ways to install</b></summary>
+
+| You have | Download | Then |
+|---|---|---|
+| Windows | [KidsWorld-Go-Windows.zip](https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go-Windows.zip) | Unzip it and double-click **Install Kids World** |
+| Mac or Linux | [KidsWorld-Go-Mac-Linux.zip](https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go-Mac-Linux.zip) | Unzip it and run `sh install.sh` in that folder |
+| SideQuest or adb | [KidsWorld-Go.apk](https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go.apk) | `adb install -r KidsWorld-Go.apk` |
+
+</details>
+
+**For ages 13 and up**, as the headset's safety guide says. Take a 10 to 15 minute break at least every 30 minutes.
+
+## No Go, or under 13? Play it in the browser
+
+<p align="center"><a href="https://backymacky.github.io/kids-world/play/"><img src="docs/assets/play.svg" alt="Play in your browser" width="380"></a></p>
+
+The same park opens on a computer, tablet or phone, for children of about 4 to 8 with an adult beside them. [For parents and teachers](https://backymacky.github.io/kids-world/grown-ups.html)
 
 ## Three presses, one idea
 
@@ -51,27 +83,6 @@ There are also 3D stories, a field guide, films and photos of real places, and [
 - No ads, purchases, accounts, cookies or tracking. Nothing a child does is saved.
 - No outside fonts, scripts or videos. GitHub hosts the website and logs visitors' internet addresses. [Privacy](https://backymacky.github.io/kids-world/privacy.html)
 - Sound and movement can be made calmer in the settings of the app.
-
-## On an Oculus Go
-
-<p align="center"><a href="https://backymacky.github.io/kids-world/install.html"><img src="site/img/go-park.jpg" alt="The play park as the Oculus Go shows it" width="720"></a><br><sub>A real picture taken on an Oculus Go.</sub></p>
-
-**For ages 13 and up**, as the headset's safety guide says. Take a 10 to 15 minute break at least every 30 minutes.
-Younger children can play the same things in the browser.
-
-<p align="center"><a href="https://backymacky.github.io/kids-world/install.html"><b>Open the step by step guide</b></a>: it installs the app from Chrome or Edge with one button.</p>
-
-<p align="center"><a href="https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go.apk"><img src="docs/assets/download.svg" alt="Download the APK for Oculus Go, ages 13 and up" width="420"></a></p>
-
-<details><summary><b>Other ways to install</b></summary>
-
-| You have | Download | Then |
-|---|---|---|
-| Windows | [KidsWorld-Go-Windows.zip](https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go-Windows.zip) | Unzip it and double-click **Install Kids World** |
-| Mac or Linux | [KidsWorld-Go-Mac-Linux.zip](https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go-Mac-Linux.zip) | Unzip it and run `sh install.sh` in that folder |
-| SideQuest or adb | [KidsWorld-Go.apk](https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go.apk) | `adb install -r KidsWorld-Go.apk` |
-
-</details>
 
 ## How it is made
 

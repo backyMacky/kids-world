@@ -49,7 +49,8 @@
   /* The headset remembers this browser by a key. It stays in this browser. */
   async function key() {
     try {
-      var saved = JSON.parse(localStorage.getItem("kids-world-key"));
+      // Burner School lives at the same address. A headset that knows its key does not ask again.
+      var saved = JSON.parse(localStorage.getItem("kids-world-key") || localStorage.getItem("burner-school-key"));
       if (saved && saved.n && saved.d) { return saved; }
     } catch (ignored) { /* no storage, or nothing saved */ }
     var made = await window.GoInstall.newKey();
