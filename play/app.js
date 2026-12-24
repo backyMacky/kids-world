@@ -173,6 +173,91 @@ function program(gl, vs, fs, uniforms) {
     return bindings;
 }
 
+// "How it works" shows painted cut-outs, like a pop-up book: how.js says which picture stands for each scene and
+// each moving piece. They move exactly as the headset's models do, and the hidden model still says what is in front.
+const cutVertex = `
+attribute vec3 p, rgb;
+uniform vec4 model, camera, projection, box, spin;
+uniform vec3 at;
+uniform mat4 part;
+uniform vec2 tilt, offset, depths;
+uniform float skin, zoom;
+varying vec2 uv;
+varying float light;
+vec4 seen(vec3 a){
+    a*=model.x;
+    a.yz=mat2(tilt.x,tilt.y,-tilt.y,tilt.x)*a.yz;
+    a.xz=mat2(model.y,-model.z,model.z,model.y)*a.xz;
+    a+=vec3(0.,model.w,projection.w);
+    a.xz=mat2(camera.x,-camera.y,camera.y,camera.x)*a.xz;
+    a.yz=mat2(camera.z,-camera.w,camera.w,camera.z)*a.yz;
+    a.x-=projection.z;
+    float depth=-a.z;
+    return vec4(a.xy*projection.xy*zoom+depth*offset,depth*1.00308-.20031,depth);
+}
+void main(){
+    light=-1.;
+    if(skin>.5){
+        uv=(p.xy-box.xy)/(box.zw-box.xy);
+        light=dot(rgb,vec3(.4))/.86;
+        uv=(uv-.5)*.93+.5;
+        gl_Position=seen((part*vec4(p,1.)).xyz);
+        return;
+    }
+    uv=p.xy;
+    vec3 flat3=vec3(mix(box.xy,box.zw,p.xy),depths.x);
+    vec3 a=spin.w>.5 ? at+vec3(mat2(spin.x,spin.y,-spin.y,spin.x)*flat3.xy,flat3.z) : (part*vec4(flat3,1.)).xyz;
+    vec4 where=seen(a);
+    if(spin.w>1.5) {
+        // A scene stands upright before the eye, whatever its tilt.
+        vec3 b=vec3(flat3.xy*model.x,0.);
+        b.xz=mat2(model.y,-model.z,model.z,model.y)*b.xz;
+        b+=vec3(0.,model.w,projection.w);
+        b.xz=mat2(camera.x,-camera.y,camera.y,camera.x)*b.xz;
+        b.yz=mat2(camera.z,-camera.w,camera.w,camera.z)*b.yz;
+        b.x-=projection.z;
+        where=vec4(b.xy*projection.xy*zoom-b.z*offset,-b.z*1.00308-.20031,-b.z);
+    } else {
+        // Round things reach towards the eye: judge them by their front.
+        vec4 front=seen(a+vec3(0.,0.,depths.y));
+        where.z=front.z/front.w*where.w;
+    }
+    gl_Position=where;
+}`;
+const cutFragment = `
+precision mediump float;
+varying vec2 uv;
+varying float light;
+uniform sampler2D art;
+uniform float clear;
+void main(){
+    vec4 c=texture2D(art,vec2(uv.x,1.-uv.y));
+    if(c.a<.02) discard;
+    gl_FragColor=light<0. ? c*clear : vec4(min(c.rgb*light/c.a,1.),1.);
+}`;
+// Water comes last and lets the things in it shine through.
+const WATER = new Map([["sea",.72],["tank",.4],["lock0",.85],["lock1",.85]]);
+const cutImages = new Map();
+/** The pictures of one lesson scene, or null as long as one of them is not there. */
+function cutImage(name) {
+    if (!cutImages.has(name)) {
+        const img = new Image();
+        img.src = "how/" + name + ".webp";
+        cutImages.set(name, img.decode().then(() => img, () => { cutImages.delete(name); return null; }));
+    }
+    return cutImages.get(name);
+}
+
+/** A soft round spot: the shadow under a scene, or the light over a town. */
+function soft(colour, strength) {
+    const c = document.createElement("canvas"), n = 128;
+    c.width = c.height = n; c.naturalWidth = c.naturalHeight = n;
+    const pen = c.getContext("2d"), spot = pen.createRadialGradient(n/2,n/2,n*.12,n/2,n/2,n/2);
+    spot.addColorStop(0,`rgba(${colour},${strength})`); spot.addColorStop(.55,`rgba(${colour},${strength*.62})`); spot.addColorStop(1,`rgba(${colour},0)`);
+    pen.fillStyle = spot; pen.fillRect(0,0,n,n);
+    return c;
+}
+
 class Renderer {
     constructor(el, thumbnail=false) {
         this.el = el;
@@ -183,6 +268,8 @@ class Renderer {
         this.solid = program(gl,solidVertex,solidFragment,["model","camera","projection","offset","tilt","haze","part","sunlight"]);
         this.land = gl.createBuffer(); this.object = gl.createBuffer();
         this.pieces = [];
+        this.cutouts = null;
+        this.textures = new Map();
         gl.enableVertexAttribArray(0);
         if (!thumbnail) {
             this.video = program(gl,filmVertex,filmFragment,["plane","camera","movie","cinemaEye"]);
@@ -198,6 +285,118 @@ class Renderer {
         const gl = this.gl;
         gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);
         return arr.length/6;
+    }
+    /** Get the painted pieces of a lesson ready; the plain model is shown if one is missing. */
+    async loadCutouts(id) {
+        const names = id.endsWith("_both") ? [id.slice(0,-4)+"0",id.slice(0,-4)+"1"] : [id];
+        if (typeof HOW === "undefined" || names.some(n => !HOW.scenes[n])) return null;
+        const half = async name => {
+            const [art,x0,y0,x1,y1,parts] = HOW.scenes[name], spec = data.models[name];
+            const wanted = [art, ...parts.filter(Boolean).map(p=>p[0])].filter(n=>n!=="haze");
+            const [model,track,images,...pieces] = await Promise.all([getGeometry(name), getGeometry(name+"_track"),
+                Promise.all(wanted.map(cutImage)), ...(spec.parts||[]).map(p=>getGeometry(p.id))]);
+            if (images.some(i=>!i)) return null;
+            return {art, box:[x0,y0,x1,y1], parts, spec, track, model, pieces, images:new Map(wanted.map((n,i)=>[n,images[i]]))};
+        };
+        const halves = await Promise.all(names.map(half));
+        return halves.some(h=>!h) ? null : halves;
+    }
+    texture(name, image) {
+        const gl = this.gl;
+        if (this.textures.has(name)) { const t=this.textures.get(name); this.textures.delete(name); this.textures.set(name,t); return t; }
+        // Smooth when small: the picture gets smaller copies, and those need sides that are powers of two.
+        const c = document.createElement("canvas"), up = n => Math.min(1024, 2**Math.ceil(Math.log2(n)));
+        c.width = up(image.naturalWidth); c.height = up(image.naturalHeight);
+        c.getContext("2d").drawImage(image,0,0,c.width,c.height);
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D,t);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        for (const side of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,side,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        this.textures.set(name,t);
+        while (this.textures.size > 40) { const [old,gone]=this.textures.entries().next().value; gl.deleteTexture(gone); this.textures.delete(old); }
+        return t;
+    }
+    useCutouts(halves) {
+        if (this.cutouts) for (const h of this.cutouts) for (const b of [h.base,...h.buffers]) this.gl.deleteBuffer(b);
+        this.cutouts = halves;
+        if (!halves) return;
+        const gl = this.gl;
+        if (!this.cut) {
+            this.cut = program(gl,cutVertex,cutFragment,["model","camera","projection","box","spin","at","part","tilt","offset","depths","skin","zoom","art","clear"]);
+            this.quad = gl.createBuffer();
+            this.upload(this.quad,new Float32Array([0,0,0,0,0,0, 1,0,0,0,0,0, 1,1,0,0,0,0, 0,0,0,0,0,0, 1,1,0,0,0,0, 0,1,0,0,0,0]));
+        }
+        for (const h of halves) {
+            h.base = gl.createBuffer(); h.count = this.upload(h.base,h.model);
+            h.buffers = h.pieces.map(()=>gl.createBuffer());
+            h.counts = h.pieces.map((p,i)=>this.upload(h.buffers[i],p));
+            h.images.set("shadow",soft("24,34,60",.42)); h.images.set("haze",soft("255,214,130",.8));
+            for (const [name,image] of h.images) this.texture(name,image);
+        }
+    }
+    drawCutouts(camera, f, aspect, shiftX, shiftY, sway, eye, time) {
+        const gl = this.gl, c = this.cut, solid = this.solid, two = this.cutouts.length === 2;
+        const bind = buffer => {
+            gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+            gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0); gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
+        };
+        gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+        this.cutouts.forEach((h,k) => {
+            const s = h.spec, depth = s.depth || 4.35, zoom = two ? .68 : 1, n = h.pieces.length;
+            const offset = [shiftX + (two ? (k?1.3:-1.3)*s.scale*f/aspect/depth : 0), shiftY + (1-zoom)*s.lift*f/depth];
+            const angle = s.pitch*Math.PI/180, tilt = [Math.cos(angle),Math.sin(angle)];
+            const model = [s.scale,Math.cos(sway),Math.sin(sway),s.lift];
+            const both = (p,scale) => {
+                gl.uniform4fv(p.camera,camera); gl.uniform2fv(p.offset,offset); gl.uniform2fv(p.tilt,tilt);
+                gl.uniform4f(p.projection,f/aspect*scale,f*scale,eye,-depth); gl.uniform4fv(p.model,model);
+            };
+            gl.useProgram(c.id); both(c,1); gl.uniform1f(c.zoom,zoom); gl.uniform1i(c.art,0);
+            gl.useProgram(solid.id); both(solid,zoom); gl.uniform3f(solid.sunlight,0,0,0);
+            const paint = (name,box,skin,spin,at,depths,pose,buffer,count) => {
+                gl.useProgram(c.id); bind(buffer);
+                gl.bindTexture(gl.TEXTURE_2D,this.texture(name,h.images.get(name)));
+                gl.uniform4fv(c.box,box); gl.uniform1f(c.skin,skin); gl.uniform4fv(c.spin,spin); gl.uniform3fv(c.at,at);
+                gl.uniform1f(c.clear,WATER.get(name) || 1);
+                gl.uniform2fv(c.depths,depths); gl.uniformMatrix4fv(c.part,false,pose);
+                gl.drawArrays(gl.TRIANGLES,0,count);
+            };
+            // The painted scene, then its model as an invisible mask.
+            gl.clear(gl.DEPTH_BUFFER_BIT);
+            gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
+            const [left,low,right] = h.box, wide = (right-left)*.06;
+            paint("shadow",[left-wide,low-.13,right+wide,low+.2],0,[1,0,0,2],[0,0,0],[0,0],identity,this.quad,6);
+            paint(h.art,h.box,0,[1,0,0,2],[0,0,0],[0,0],identity,this.quad,6);
+            gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.colorMask(false,false,false,false);
+            gl.useProgram(solid.id); bind(h.base); gl.uniformMatrix4fv(solid.part,false,identity); gl.drawArrays(gl.TRIANGLES,0,h.count);
+            gl.colorMask(true,true,true,true);
+            const frame = Math.round(Math.min(time,s.duration)*s.fps);
+            const pieces = h.parts.map((art,i) => {
+                const m = h.track.subarray((frame*n+i)*16,(frame*n+i)*16+16);
+                return {art,i,m,z:m[14]+(art?art[6]*Math.hypot(m[8],m[9],m[10])+(WATER.has(art[0])?1:0):0)};
+            }).filter(p=>Math.hypot(p.m[0],p.m[1],p.m[2])>.004 && Math.hypot(p.m[4],p.m[5],p.m[6])>.004).sort((a,b)=>a.z-b.z);
+            for (const {art,i,m} of pieces) {
+                if (!art || art[1]==="moon") {
+                    gl.disable(gl.BLEND); gl.depthMask(true);
+                    if (art) paint(art[0],art.slice(2,6),1,[1,0,0,0],[0,0,0],[0,0],m,h.buffers[i],h.counts[i]);
+                    else { gl.useProgram(solid.id); bind(h.buffers[i]); gl.uniformMatrix4fv(solid.part,false,m); gl.drawArrays(gl.TRIANGLES,0,h.counts[i]); }
+                    continue;
+                }
+                gl.enable(gl.BLEND); gl.depthMask(false);
+                const [name,turn,x0,y0,x1,y1,z,front] = art, ahead = (front-z)*Math.hypot(m[8],m[9],m[10])+.004;
+                if (turn==="pose") paint(name,[x0,y0,x1,y1],0,[1,0,0,0],[0,0,0],[z,ahead],m,this.quad,6);
+                else {
+                    const sx = Math.hypot(m[0],m[1],m[2]), sy = turn==="flat" ? sx : Math.hypot(m[4],m[5],m[6]);
+                    const a = turn==="flat" ? 0 : Math.atan2(-m[4],m[5]);
+                    paint(name,[x0*sx,y0*sy,x1*sx,y1*sy],0,[Math.cos(a),Math.sin(a),0,1],[m[12],m[13],m[14]],[0,turn==="flat"?.3:ahead],identity,this.quad,6);
+                }
+            }
+            gl.disable(gl.BLEND); gl.depthMask(true);
+        });
     }
     async loadPhoto(id) {
         const img = new Image();
@@ -232,7 +431,9 @@ class Renderer {
             getGeometry(id),theme===null||this.thumbnail?null:getGeometry("habitat_"+theme),
             spec.fps ? getGeometry(id+"_track") : null,...components.map(getGeometry)
         ]);
+        const halves = id.startsWith("learn_") && !choices ? await this.loadCutouts(id) : null;
         if (request!==this.requestId) return false;
+        this.useCutouts(halves);
         this.spec = spec;
         this.track = track;
         this.modelId = id;
@@ -307,10 +508,10 @@ class Renderer {
             // Both trials must share one scale even when their widths differ.
             // MotionCheck verifies these angular bounds for all their poses.
             const halfWidth=comparison ? .68 : .50;
-            const room=tall || isSplit ? .94 : .46;
+            const room=tall || isSplit ? .94 : .52;
             f=Math.min(f,room*w/h/halfWidth);
         }
-        const shiftX = small || isSplit || tall ? 0 : inquiry ? .47 : .365;
+        const shiftX = small || isSplit || tall ? 0 : inquiry ? .46 : .365;
         const shiftY = small ? -.05 : isSplit ? -.03 : compact ? .27 : tall ? .31 : .015;
         gl.useProgram(p.id); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enableVertexAttribArray(1);
         gl.uniform4fv(p.camera,camera); gl.uniform2f(p.offset,shiftX,shiftY);
@@ -349,6 +550,12 @@ class Renderer {
             }
             const sway = small ? 0 : timed() ? turnAngle :
                          s.still || reduced.matches || comfort.motion || paused ? 0 : Math.sin(now*.00038)*.122;
+            if (this.cutouts) {
+                // A card shows the experiment half-way, when there is something to see.
+                if (small) this.drawCutouts(camera,Math.min(2.4,2.1*w/h),w/h,0,-.04,0,0,s.duration*.45);
+                else this.drawCutouts(camera,f,w/h,shiftX,shiftY,sway*.4,eye,Math.max(0,lessonTime));
+                continue;
+            }
             const depth=s.depth || 4.35;
             draw(this.object,this.count,s.scale,s.yaw*Math.PI/180+sway,s.pitch*Math.PI/180,
                  small&&!this.track?s.lift-.17:s.lift,-depth,eye);
@@ -629,6 +836,7 @@ function shelf(label,entries,selected,change,wide=false) {
             pic.alt="";
             pic.draggable=false;
             b.append(pic);
+            if(entry.id.startsWith("learn_")) b.classList.add("lessonCard");
             images.push([pic,entry.id]);
         } else if(entry.number !== undefined) {
             const big=document.createElement("span");
@@ -866,7 +1074,7 @@ function describeLesson(act) {
     });
     const entries=data.lessons.filter(l=>l.group===q.group);
     const first=data.lessons.indexOf(entries[0]);
-    shelf(q.group,entries.map(l=>({art:artUrl(MATERIAL_ART[l.id]||l.id),title:l.title,theme:l.theme})),
+    shelf(q.group,entries.map(l=>({id:l.id+"_"+l.right,title:l.title,theme:l.theme})),
           lesson-first,i=>openLesson(first+i),true);
     $("prev").onclick=()=>openLesson(lesson-1);
     $("next").onclick=()=>openLesson(lesson+1);
