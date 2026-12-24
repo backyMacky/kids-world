@@ -20,7 +20,7 @@
 <a href="#what-is-inside">What is inside</a> ·
 <a href="#on-an-oculus-go">Oculus Go</a> ·
 <a href="#tested-and-not-tested">Tested</a> ·
-
+<a href="https://github.com/backyMacky/kids-world/releases/latest">Downloads</a> ·
 <a href="https://backymacky.github.io/kids-world/coloring.html">Coloring pages</a>
 </p>
 
@@ -54,7 +54,24 @@ There are also 3D stories, a field guide, films and photos of real places, and [
 
 ## On an Oculus Go
 
-The same Kids World is made for the old Oculus Go headset, **for ages 13 and up**. It comes here once it has passed its test on a real headset.
+<p align="center"><a href="https://backymacky.github.io/kids-world/install.html"><img src="site/img/go-park.jpg" alt="The play park as the Oculus Go shows it" width="720"></a><br><sub>A real picture taken on an Oculus Go.</sub></p>
+
+**For ages 13 and up**, as the headset's safety guide says. Take a 10 to 15 minute break at least every 30 minutes.
+Younger children can play the same things in the browser.
+
+<p align="center"><a href="https://backymacky.github.io/kids-world/install.html"><b>Open the step by step guide</b></a>: it installs the app from Chrome or Edge with one button.</p>
+
+<p align="center"><a href="https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go.apk"><img src="docs/assets/download.svg" alt="Download the APK for Oculus Go, ages 13 and up" width="420"></a></p>
+
+<details><summary><b>Other ways to install</b></summary>
+
+| You have | Download | Then |
+|---|---|---|
+| Windows | [KidsWorld-Go-Windows.zip](https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go-Windows.zip) | Unzip it and double-click **Install Kids World** |
+| Mac or Linux | [KidsWorld-Go-Mac-Linux.zip](https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go-Mac-Linux.zip) | Unzip it and run `sh install.sh` in that folder |
+| SideQuest or adb | [KidsWorld-Go.apk](https://github.com/backyMacky/kids-world/releases/latest/download/KidsWorld-Go.apk) | `adb install -r KidsWorld-Go.apk` |
+
+</details>
 
 ## How it is made
 
@@ -73,7 +90,9 @@ The films and photos are real. [Everyone who made them](https://backymacky.githu
 | The browser shows what the headset shows | 3 million numbers of the toys and exhibits and 45 million of the other models compared with the app. Only two bits of confetti differ |
 | The browser version | Tried in Chrome, on a computer and at phone size. **Not yet tried** in Safari, Firefox or on a real phone or tablet |
 | The Install button | 14 checks against a pretend headset passed, such as a pulled cable and a full headset |
-| The Oculus Go version | **Not released yet.** It waits for its test on a real headset |
+| The Oculus Go version | Tested on one real headset. 10 of 10 starts worked, with 60 pictures per second in the play park, the building yard and all six exhibit rings |
+| Installing on the Go | The website's installer code put the app on that headset in 26 seconds, over adb. **Not yet tried** through the USB connection of Chrome itself |
+| After sleep | An earlier build of 3.0 came back 10 of 10 times. One picture taken just after waking was black, and we do not know why. If you see that, please [tell us](https://github.com/backyMacky/kids-world/issues/new/choose) |
 | Whether children learn from it | **Not tested.** It follows published advice, listed on the [page for parents](https://backymacky.github.io/kids-world/grown-ups.html#sources) |
 
 ## Help
@@ -89,6 +108,7 @@ Found a security problem? Use [private reporting](https://github.com/backyMacky/
 | Folder | What |
 |---|---|
 | `site/` | The website, the browser app's code and the Install button |
+| `installers/` | The Windows, Mac and Linux installers |
 | `docs/` | Pictures for this page |
 
 The films, voice and paintings are on the [`gh-pages`](https://github.com/backyMacky/kids-world/tree/gh-pages) branch.
