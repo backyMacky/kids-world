@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 104" width="460" height="104" role="img">
+<title>Download the APK for Oculus Go</title>
+<style>
+text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;fill:#0e243a}
+.h{font-size:22px;font-weight:800}.p{font-size:17px}.mid{text-anchor:middle}.n{font-size:30px;font-weight:800}
+.l{fill:none;stroke:#0e243a;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+
+</style>
+<rect x="0" y="8" width="460" height="96" rx="26" fill="#c98a12"/><rect x="0" y="0" width="460" height="94" rx="26" fill="#ffd23f"/><path d="M44 28l34 19-34 19z" fill="#0e243a"/><text x="104" y="46" class="n">Download the APK</text><text x="104" y="73" class="p">For Oculus Go, ages 13 and up</text>
+</svg>

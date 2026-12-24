@@ -1,0 +1,539 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --ivory: #fffaf0;
+  --navy: #0e243a;
+  --yellow: #ffda70;
+  --mint: #8df2d4;
+  --pad: clamp(24px, 5vw, 100px);
+  --shelf: clamp(136px, 23vh, 230px);
+  --top: clamp(70px, 11vh, 110px);
+}
+* { box-sizing: border-box }
+body { margin: 0; overflow: hidden; color: var(--ivory); background: #10243c; height: 100dvh; user-select: none }
+button, a, summary { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+button, a { appearance: none; font: inherit; font-weight: 650; color: inherit; border: 0; background: none; text-decoration: none }
+button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6em; padding: 0; border-radius: 999px }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid white; outline-offset: 4px }
+button:hover { filter: brightness(1.13) }
+button:active { transform: scale(.975) }
+[hidden] { display: none !important }
+#scene, .shade { position: fixed; inset: 0; width: 100%; height: 100%; display: block }
+#scene { cursor: grab; touch-action: none }
+#scene:active { cursor: grabbing }
+#art { position: fixed; inset: 0; background-position: center; background-size: cover; background-repeat: no-repeat; pointer-events: none }
+body.artBackdrop .shade { background: linear-gradient(90deg, #061c32e0 0%, #091d35b8 26%, #0c234526 55%, #07162700 80%), linear-gradient(180deg, #081f3699 0%, transparent 26%, transparent 56%, #081f36b5 76%, #081b30f2 100%) }
+.shade { pointer-events: none; background: linear-gradient(90deg, #061c32cb 0%, #091d35a3 24%, #0c23451c 55%, #07162700 80%), linear-gradient(180deg, #081f36ae 0%, transparent 28%, transparent 58%, #081f36a1 77%, #081b30ef 100%) }
+header { position: fixed; top: 0; left: 0; right: 0; height: var(--top); padding: 0 var(--pad); display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; z-index: 3; gap: 18px }
+.brand { display: inline-flex; align-items: center; justify-self: start; white-space: nowrap; gap: 8px; font-size: clamp(19px, 2.15vw, 30px); letter-spacing: -.055em; font-weight: 850 }
+.brand svg { width: clamp(34px, 3.7vw, 55px); height: auto }
+nav { position: relative }
+nav, .tools, .stepper, #viewTools, #actions, #watchControls { display: flex; align-items: center }
+nav { background: #09213cc4; backdrop-filter: blur(18px); padding: 5px; border-radius: 999px; gap: 1px; border: 1px solid #ffffff20; min-width: 0; max-width: 100%; justify-self: center; overflow-x: auto; scrollbar-width: none }
+nav::-webkit-scrollbar { display: none }
+nav button { flex: none; min-height: 39px; padding: 0 clamp(11px,1.02vw,26px); font-size: clamp(14px,1.1vw,17px); white-space: nowrap }
+nav button[aria-current=true] { background: var(--ivory); color: var(--navy) }
+.tools { gap: 9px; justify-self: end }
+.icon, #reset, .stepper button { width: 44px; height: 44px; background: #0b2137bc; border: 1px solid #ffffff40; backdrop-filter: blur(12px) }
+.icon:hover, #reset:hover, .stepper button:hover { background: var(--navy) }
+.icon svg, #reset svg, .stepper svg, #actions svg, #watchControls svg { width: 21px; height: 21px; flex: none }
+#sound[aria-pressed=true] { color: var(--mint); border-color: var(--mint) }
+#story {
+  position: absolute; left: var(--pad); top: calc((100dvh + var(--top) - var(--shelf)) / 2);
+  width: min(41vw, 680px); transform: translateY(-50%);
+  text-shadow: 0 2px 18px #04163330;
+}
+#kicker, .eyebrow, #shelfLabel { font-size: clamp(12px,1vw,16px); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; display: flex; align-items: center; gap: 12px }
+#kicker, .eyebrow { color: var(--mint) }
+#kicker::before { content: ''; width: 27px; height: 3px; border-radius: 4px; background: currentColor }
+h1, h2, p { margin: 0; text-wrap: balance }
+h1 { font-size: clamp(60px, min(8.7vw,13.2vh), 148px); line-height: .96; letter-spacing: -.065em; font-weight: 860; margin: .17em 0 .24em; overflow-wrap: anywhere }
+h1.long { font-size: clamp(48px,min(6.7vw,9.7vh),108px) }
+h1.small { font-size: clamp(37px,min(4.7vw,7.3vh),72px); letter-spacing: -.047em; line-height: 1.05 }
+#description { max-width: 470px; font-weight: 500; font-size: clamp(18px,min(1.65vw,2.9vh),28px); line-height: 1.4; letter-spacing: -.014em }
+#actions { gap: 12px; margin-top: clamp(18px,3.8vh,44px); flex-wrap: wrap }
+.primary, .secondary { min-height: clamp(50px,7.1vh,70px); padding: 0 clamp(19px,2.1vw,36px); font-size: clamp(16px,1.27vw,22px); font-weight: 750; line-height: 1.18 }
+.primary { background: var(--yellow); color: var(--navy); box-shadow: 0 4px 0 #b88430, 0 6px 14px #0001 }
+.secondary { background: #10273fe3; border: 1.5px solid #ffffff87; color: var(--ivory) }
+#actions.answers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 600px }
+#actions.answers button { border-radius: 18px; padding: 10px 12px; font-size: clamp(15px,1.3vw,22px) }
+#clock { display: block; width: min(340px,100%); background: #082239a1; border-radius: 2rem; height: 5px; margin-top: 21px; overflow: hidden }
+#clock span { display: block; background: var(--mint); height: 100%; transform-origin: left center }
+#viewTools { position: absolute; right: var(--pad); bottom: calc(var(--shelf) + 32px); padding: 5px 16px 5px 5px; gap: 9px; background: #081e35bd; border: 1px solid #fffa; border-color: #ffffff3d; border-radius: 99px; font-size: 13px; font-weight: 600; backdrop-filter: blur(10px) }
+#reset { height: 33px; width: 33px; color: var(--mint); border-color: transparent; background: #fffbf217 }
+#turn { min-width: 62px; min-height: 36px; border-radius: 40px; background: var(--mint); color: var(--navy); font-size: 15px; font-weight: 750 }
+#shelf { position: fixed; bottom: 0; right: var(--pad); left: var(--pad); height: var(--shelf); padding-bottom: clamp(15px,3.5vh,48px); display: flex; flex-direction: column; justify-content: center; gap: clamp(7px,1.35vh,16px) }
+#shelfHeading { display: flex; align-items: center; justify-content: space-between }
+#shelfLabel { color: #fff9ee; font-size: 12px }
+.stepper { gap: 7px }
+.stepper button { width: 34px; height: 34px }
+#choices { display: flex; gap: clamp(8px,1.1vw,21px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; margin: -5px; padding: 5px }
+#choices::-webkit-scrollbar { display: none }
+.choice { display: flex; flex-direction: column; gap: 2px; height: clamp(80px,13.5vh,158px); min-width: 94px; flex: 1 0 0; font-size: clamp(12px,1vw,17px); line-height: 1.1; background: linear-gradient(155deg,var(--card),#091f37ce); border: 1px solid #ffffff4d; border-radius: clamp(15px,1.35vw,25px); padding: 5px 5px clamp(8px,1.35vh,15px); scroll-snap-align: center; overflow: hidden; text-shadow: 0 1px 5px #0614268c }
+.choice[aria-current=true] { border-color: var(--yellow); box-shadow: inset 0 0 0 2px var(--yellow); color: var(--yellow) }
+.choice img { display: block; min-height: 0; height: 68%; width: 100%; object-fit: contain; flex: 1; pointer-events: none; filter: drop-shadow(0 5px 5px #0003) }
+.choice span { flex: none; padding: 0 3px }
+.choice .number { display: block; margin: auto; font-size: 2em; font-weight: 800; color: #fff7 }
+.choice.wide { flex-direction: row; align-items: center; gap: 10px; padding: 8px 14px; justify-content: start; text-align: left; min-width: 155px; height: clamp(75px,11.8vh,132px) }
+.choice.wide img { max-width: 48%; height: 100%; object-fit: contain }
+.choice.wide span { flex: 1; line-height: 1.25 }
+.choice.artCard { padding: 4px 4px 6px }
+.choice.artCard img { object-fit: cover; border-radius: clamp(10px,1vw,18px); width: 100%; height: 64%; min-height: 0; filter: none }
+.choice.wide.artCard { padding: 6px 12px 6px 6px }
+.choice.wide.artCard img { width: 48%; max-width: 48%; height: 100%; object-fit: cover }
+#watchControls { position: fixed; bottom: 6vh; left: 50%; transform: translateX(-50%); gap: 15px; text-align: center; white-space: nowrap }
+#watchControls button { height: 56px }
+#watchControls span { font-variant-numeric: tabular-nums; background: #05172cbb; padding: .5em 1em; border-radius: 60px }
+body.watching .shade { background: linear-gradient(#04122b88,transparent 16%,transparent 80%,#04122b88) }
+body.watching #viewTools { bottom: 6vh }
+body.cinema .shade, body.split #watchControls { display: none }
+body.finding .shade { background: linear-gradient(180deg,#06132573,transparent 58%,#071d3744) }
+body.finding #story { top: calc(var(--top) + 2.5vh); transform: none; right: var(--pad); width: auto; text-align: center }
+body.finding #kicker { justify-content: center }
+body.finding #kicker::before { display:none }
+body.finding h1 { font-size: clamp(24px, min(5.2vh,4vw),65px); line-height: 1.08; letter-spacing: -.04em; max-width: 24em; margin: .4em auto }
+#objects { position: fixed; top: max(40%,calc(var(--top) + 130px)); left: 7%; right: 7%; bottom: 10%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2.5vw }
+#objects button { border: 2px solid #89cde077; border-radius: 30px; background: #e6fffa08; align-items: flex-end; padding: 14px }
+#objects button:hover { border-color: var(--mint); background: #7cffda12 }
+#objects button span { background: var(--yellow); color: var(--navy); font-size: 24px; font-weight: 850; border-radius: 40px; padding: 4px 27px }
+body.experiment #actions button { padding: 0 clamp(12px,1.3vw,24px) }
+body.task { --shelf: 8vh }
+body.task .shade { background: linear-gradient(90deg, #04152ee0, #09193282 40%, transparent 64%),linear-gradient(180deg,#08193299,transparent 40%,#0416325e) }
+body.split header, body.split #story, body.split #viewTools, body.split #shelf, body.split .shade { display: none }
+#pair { pointer-events: none; position: absolute; inset: 0; display: flex; justify-content: space-around; align-items: flex-start; padding-top: 5vh }
+#pair span { background: #061731d4; color: white; padding: 9px 23px; border-radius: 80px; font-weight: 600 }
+#pair::before { position: absolute; left: calc(50% - 1px); top: 0; height: 100%; background: #0c1421; width: 2px; content: '' }
+#pair button { pointer-events: auto; position: absolute; bottom: 7vh }
+dialog { background: var(--navy); border-radius: 24px; padding: clamp(24px,4vw,48px); width: min(520px,93vw); max-height: 90dvh; border: 1px solid #ffffff47; color: var(--ivory) }
+dialog::backdrop { background: #020e1bad; backdrop-filter: blur(7px) }
+dialog h2 { margin: 21px 0; font-size: clamp(27px,2.5vw,38px); line-height: 1.12; letter-spacing: -.045em }
+dialog p, details { margin: 14px 0; font-size: 16px; line-height: 1.5; color: #d3e2e8 }
+dialog .icon { position: absolute; top: 16px; right: 16px; font-size: 25px }
+dialog strong, summary { color: var(--ivory); font-weight: 650 }
+.setting { display: flex; gap: 14px; align-items: center; padding: 17px 0; border-block: 1px solid #ffffff23; font-weight: 650 }
+input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--mint) }
+#error { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #451d2e; border: 1px solid #ffce95; padding: 18px; border-radius: 14px; z-index: 8 }
+button.pending::after { position: absolute; inset: 0; border-radius: inherit; border: 3px solid var(--mint); content: ''; clip-path: inset(0 var(--until) 0 0); pointer-events: none }
+@media (max-width: 1040px) {
+  #actions button { padding: 0 15px }
+  nav button { padding: 0 11px }
+  :root { --pad: 3.3vw }
+  .tools { gap: 5px }
+  .tools .icon { height: 38px; width: 38px }
+  .choice { font-size: 12px }
+  #story { width: 44vw }
+}
+@media (max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  :root { --pad: 5vw; --shelf: clamp(131px,20vh,188px); --top: 111px }
+  header { grid-template-columns: auto auto; grid-template-rows: 53px 47px; height: var(--top); gap: 0; align-content: center }
+  nav { grid-row: 2; grid-column: 1/3; justify-self: center; padding: 3px; width: 100%; justify-content: space-between }
+  nav button { flex: 1 0 auto; padding: 0 12px; min-height: 40px; font-size: 14px }
+  .brand { font-size: 22px }
+  .shade { background: linear-gradient(180deg,#071931bd,transparent 26%,transparent 39%,#0a1c33db 64%,#07172ef5 100%) }
+  #story { width: 90vw; top: auto; bottom: calc(var(--shelf) + 8px); transform: none }
+  h1, h1.long { font-size: clamp(39px,6.6vh,67px); margin: .16em 0 }
+  h1.small { font-size: clamp(29px,4.1vh,44px) }
+  #kicker { font-size: 11px }
+  #description { font-size: clamp(15px,2.1vh,20px); max-width: 91%; line-height: 1.3 }
+  #actions { margin-top: 13px; gap: 9px }
+  .primary, .secondary { min-height: 45px; font-size: 15px; padding: 0 21px }
+  #actions.answers button { font-size: 14px; padding: 6px; min-height: 42px }
+  #clock { margin-top: 14px }
+  #dragHint { display: none }
+  #viewTools, body.watching #viewTools { top: 125px; bottom: auto; padding: 3px }
+  #shelf { gap: 7px; padding-bottom: 12px }
+  .choice { min-width: 94px; height: clamp(79px,11.4vh,115px) }
+  .choice.wide { min-width: 150px }
+  #watchControls { gap: 5px }
+  #watchControls span { font-size: 12px; padding: 8px }
+  body.task { --shelf: 5vh }
+  body.task .shade { background: linear-gradient(#0719319c,transparent 32%,#0a1c33dd 70%,#07172ef5 100%) }
+  body.finding #story { top: calc(var(--top) + 4vh) }
+  body.finding h1 { font-size: clamp(22px,6.6vw,32px) }
+  #objects { top: 44%; bottom: 19%; left: 3%; right: 3%; gap: 6px }
+  #objects button { border-radius: 18px; padding: 12px 4px }
+  #objects button span { font-size: 17px; padding: 7px 17px }
+  nav button { padding: 0 12px; font-size: 14px }
+  #actions button, body.experiment #actions button { padding: 0 12px; font-size: clamp(13px,3.55vw,16px); min-height: 44px; gap: .38em }
+  #actions svg { width: 17px; height: 17px }
+  body.experiment #actions button svg { display: none }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  :root { --top: 55px; --shelf: 90px; --pad: 3vw }
+  .tools .icon, #reset { height: 34px; width: 34px }
+  .brand { font-size: 18px }
+  nav button { font-size: 12px; min-height: 29px; padding: 0 14px }
+  #kicker { font-size: 10px }
+  h1, h1.long { font-size: 42px; margin: 8px 0 }
+  h1.small { font-size: 28px }
+  #description { font-size: 15px }
+  #actions { margin-top: 11px; gap: 8px }
+  #actions button, #watchControls button { min-height: 37px; font-size: 14px; padding: 7px 14px }
+  #shelfHeading, #dragHint { display: none }
+  #shelf { padding-bottom: 7px }
+  .choice, .choice.wide { height: 72px; min-width: 88px; padding: 4px 4px 9px }
+  .choice.wide { min-width: 140px }
+  #viewTools { padding: 0; bottom: 105px }
+  #clock { margin-top: 11px }
+  #objects { top: max(38%,calc(var(--top) + 92px)); bottom: 5% }
+  #objects button { padding: 6px }
+  body.finding h1 { font-size: 21px; max-width: 95% }
+  #objects button span { font-size: 15px; padding: 3px 14px }
+  body.experiment #actions button svg, #actions svg { display:none }
+  #actions button { padding: 6px 10px }
+  .brand span { display:none }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  :root { --top: 91px; --shelf: 113px }
+  header { gap: 5px }
+  .brand { font-size: 18px }
+  .tools { gap: 5px }
+  .tools .icon { width: 36px; height: 36px }
+  #viewTools, body.watching #viewTools { top: 98px }
+  #shelf { padding-bottom: 5px; gap: 4px }
+  .choice, .choice.wide { height: 68px }
+  #story { bottom: calc(var(--shelf) + 4px) }
+  h1, h1.long { font-size: 32px }
+  h1.small { font-size: 25px }
+  #description { font-size: 14px; max-width: 100% }
+  #actions { margin-top: 9px; gap: 6px }
+  #actions button, body.experiment #actions button { padding: 0 9px; min-height: 38px }
+  #actions button svg { display: none }
+  #clock { margin-top: 8px }
+}
+body.photo .shade { background: linear-gradient(#04122b9c,transparent 24%,transparent 73%,#04122b44) }
+body.photo #story {
+  position: fixed; top: auto; left: 50%; transform: translateX(-50%); bottom: 4vh;
+  width: min(94vw,740px); padding: clamp(14px,2.1vh,28px) clamp(10px,2.4vw,36px);
+  text-align: center; border: 1px solid #fff4; border-radius: 26px; background: #0c2036ed
+}
+body.photo #kicker, body.photo #actions { justify-content: center }
+body.photo #kicker::before { display: none }
+body.photo h1 { font-size: clamp(23px,min(5vh,5vw),45px); letter-spacing: -.042em; margin: .23em 0 }
+body.photo #description { max-width: 100%; margin: 0 auto; font-size: clamp(15px,2.4vh,23px) }
+body.photo #actions { margin-top: clamp(12px,2vh,22px) }
+body.photo #actions button { padding: 0 clamp(12px,2vw,26px); min-height: 46px }
+body.photo #viewTools { bottom: auto; top: calc(var(--top) + 10px) }
+body.clearView header, body.clearView #story, body.clearView #viewTools, body.clearView .shade { display:none }
+#showNotes { position: fixed; bottom: 4vh; left: 50%; transform: translateX(-50%) }
+body.storyPlay #actions button { padding: 0 clamp(12px,1.35vw,22px) }
+body.storyPlay #story { width: min(39vw,620px) }
+body.storyPlay #viewTools { bottom: 5vh }
+@media (min-width:761px) and (max-width:1120px) {
+  nav button { padding: 0 11px; font-size: 13px }
+  .brand { gap: 5px }
+}
+@media (max-width:760px) and (orientation:portrait), (max-aspect-ratio:4/5) {
+  body.storyPlay #story { width: 90vw; bottom: max(5vh,env(safe-area-inset-bottom)) }
+  body.storyPlay #viewTools { bottom: auto }
+  body.storyPlay #actions button { flex: 1; padding: 0 5px }
+  body.storyPlay #actions svg { display: none }
+}
+@media (max-width:375px) {
+  nav button { padding: 0 11px; font-size: 14px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  nav button { padding: 0 8px; font-size: 12px }
+  body.storyPlay #actions button { padding: 0 8px; font-size: 12px }
+  body.storyPlay #actions { gap: 5px }
+}
+@media (max-width: 510px) {
+  body.photo #actions button { flex: 1; min-height: 42px; padding: 0 4px }
+  body.photo #actions svg { display: none }
+  body.photo #kicker { font-size: 10px; letter-spacing: .12em }
+  body.photo #description { font-size: 14px }
+  body.photo #story { bottom: max(10px,env(safe-area-inset-bottom)) }
+  #watchControls button { min-height: 42px; height: auto; padding: 0 11px }
+  #watchControls svg { width: 16px }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  body.photo #story { width: min(86vw,670px); padding: 10px 12px; bottom: 2vh }
+  body.photo #kicker { display: none }
+  body.photo h1 { margin-top: 0; font-size: 19px }
+  body.photo #actions { margin-top: 7px }
+  body.photo #actions button { min-height: 34px }
+  body.photo #description { font-size: 13px }
+}
+.miniLabel { display: none }
+#lessonGroups { display: flex; padding: 3px; gap: 2px; border: 1px solid #ffffff36; background: #0a233ee3; border-radius: 22px }
+#lessonGroups button { font-size: clamp(13px,1vw,17px); padding: 4px 19px; min-height: 31px; border: none; background: transparent }
+#lessonGroups button[aria-pressed=true] { background: var(--mint); color: var(--navy) }
+body.inquiry #actions { gap: 10px }
+body.inquiry #actions button { padding: 9px clamp(13px,1.3vw,24px) }
+body.inquiry #actions.answers button { border-color: #9af4df; color: var(--navy); background: #abf5db;
+    box-shadow: 0 4px 0 #439b90; min-height: clamp(52px,7.6vh,74px); line-height: 1.18 }
+body.inquiry #actions.answers button:hover { background: var(--yellow); border-color: var(--yellow) }
+body.inquiry #kicker { line-height: 1.35; letter-spacing: .12em }
+body.inquiry .choice.wide { font-size: clamp(14px,1.18vw,20px); font-weight: 720; gap: .32em }
+body.inquiry #description { max-width: 97% }
+body.inquiry #name { line-height: 1.03; font-size: clamp(42px,min(5.1vw,8.5vh),94px); letter-spacing: -.038em }
+body.inquiry .shade { background: linear-gradient(90deg, #041b30e6, #0c2747ab 28%, transparent 58%),
+    linear-gradient(180deg,#07193376 0%,transparent 32%,transparent 58%,#071933d8 100%) }
+@media (max-width: 1120px) {
+    nav button { padding: 0 11px; font-size: 13px }
+}
+@media (max-width: 955px) {
+    .fullLabel { display: none }
+    .miniLabel { display: inline }
+    nav button { padding: 0 8px; font-size: 12px }
+    .brand { gap: 4px; font-size: 18px }
+}
+@media (max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+    body.inquiry .shade { background: linear-gradient(180deg,#071931a1,transparent 28%,transparent 40%,#0a1c33ec 65%,#07172ef5 100%) }
+    body.inquiry #name { font-size: clamp(29px,4.7vh,52px); margin: .13em 0; letter-spacing: -.033em }
+    body.inquiry #actions { gap: 7px; margin-top: 12px; flex-wrap: nowrap }
+    body.inquiry #actions button, body.inquiry #actions.answers button { font-size: clamp(13px,3.55vw,16px); min-height: 45px; padding: 5px 9px; flex: 1 }
+    body.inquiry #actions svg { display: none }
+    body.inquiry .choice.wide { min-width: 130px; font-size: 12px; padding: 5px }
+    #lessonGroups button { padding: 4px 11px; font-size: 12px; min-height: 28px }
+    nav button { font-size: clamp(10px,3vw,14px); padding: 0 4px }
+}
+@media (max-height: 675px) and (orientation: portrait) {
+    body.inquiry #story { bottom: calc(var(--shelf) + 9px) }
+    body.inquiry #name { font-size: 25px; margin: 4px 0 }
+    body.inquiry #description { font-size: 14px; line-height: 1.23 }
+    body.inquiry #actions { margin-top: 8px }
+    body.inquiry #actions button,body.inquiry #actions.answers button { min-height: 37px; padding: 5px; font-size: 12px }
+    body.inquiry #clock { margin-top: 7px }
+    #lessonGroups button { font-size: 11px; padding: 3px 8px; min-height: 25px }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+    body.inquiry #shelfHeading { display: flex }
+    body.inquiry #shelf { gap: 4px; height: 97px }
+    body.inquiry .choice.wide { padding: 3px; height: 54px; font-size: 11px; min-width: 121px }
+    #lessonGroups { padding: 1px }
+    #lessonGroups button { min-height: 23px; font-size: 11px; padding: 3px 11px }
+    body.inquiry .stepper button { width: 25px; height: 25px }
+    body.inquiry #name { font-size: clamp(23px,7.8vh,38px); margin: 5px 0 }
+    body.inquiry #kicker { font-size: 10px; letter-spacing: .07em }
+    body.inquiry #description { font-size: 14px; line-height: 1.23 }
+    body.inquiry #actions { margin-top: 9px; gap: 6px; flex-wrap: nowrap }
+    body.inquiry #actions button,body.inquiry #actions.answers button { padding: 5px 7px; min-height: 35px; font-size: 12px }
+    body.inquiry #actions svg { display: none }
+    body.inquiry #clock { margin-top: 7px }
+}
+@media (max-width: 705px) and (orientation: landscape) {
+    .brand span { display: none }
+    nav button { padding: 0 11px; font-size: 14px }
+    header { gap: 6px }
+}
+@media (max-width: 550px) {
+    body.inquiry .stepper { display: none }
+    #lessonGroups { width: 100%; justify-content: space-between; gap: 1px }
+    #lessonGroups button { flex: auto; padding: 4px 3px; font-size: clamp(10.5px,2.98vw,14px); min-width: 0 }
+}
+@media (max-width: 370px) {
+    body.inquiry #name.small { font-size: 23px }
+    body.inquiry #actions button, body.inquiry #actions.answers button { padding-inline: 5px }
+}
+/* The third Notice action shares a narrow screen with the two usual actions. */
+#actions.tripActions button, body.lessonTrip #actions button {
+    min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+
+/* A controlled side-by-side replay keeps its conditions and clock together. */
+#lessonProgress { display: flex; align-items: flex-end; gap: 12px }
+#lessonTime { color: #decfb5; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1; margin-bottom: -4px }
+#conditionLabels {
+    position: fixed; top: calc(var(--top) + 1.9vh); left: 50%; right: 3%;
+    z-index: 1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px;
+    pointer-events: none; text-align: center;
+}
+.conditionLabel { min-width: 0; justify-self: center; display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 13px; border: 1px solid #ffffff3d; border-radius: 12px; background: #10273fe9; backdrop-filter: blur(8px) }
+.conditionLabel span { color: var(--mint); font-weight: 750; font-size: 11px; text-transform: uppercase; letter-spacing: .08em }
+.conditionLabel strong { min-width: 0; font-size: clamp(13px,1.15vw,19px); line-height: 1.2; overflow-wrap: anywhere }
+.conditionLabel:last-child span { color: var(--yellow) }
+body.split #conditionLabels { display: none }
+body.runTogether #scene { cursor: default }
+body.inquiry #actions.physicsActions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); max-width: 625px; gap: 9px }
+body.inquiry #actions.physicsActions button { min-width: 0; padding: 8px 7px; white-space: normal; gap: 5px; font-size: clamp(13px,1.25vw,19px) }
+body.inquiry #actions.physicsActions button[aria-pressed=true] { border-color: var(--mint); color: var(--mint); box-shadow: inset 0 0 0 1px #8df2d480 }
+body.inquiry #actions.physicsActions button svg { width: 18px; height: 18px }
+#lessonGroups { min-width: 0; max-width: 100% }
+#lessonGroups button { white-space: nowrap; min-width: 0 }
+@media (max-width:760px) and (orientation:portrait), (max-aspect-ratio:4/5) {
+    #conditionLabels { top: calc(var(--top) + 4px); left: var(--pad); right: var(--pad); gap: 5px }
+    .conditionLabel { padding: 6px 9px; gap: 5px }
+    .conditionLabel strong { font-size: 12px; text-wrap: balance }
+    .conditionLabel span { font-size: 9px }
+    body.inquiry #actions.physicsActions button { font-size: clamp(12px,3.55vw,16px); min-height: 43px; padding: 5px 3px }
+    #lessonTime { font-size: 11px }
+}
+@media (max-height:540px) and (orientation:landscape) {
+    #conditionLabels { top: calc(var(--top) + 3px); left: 50%; right: 3%; gap: 3px }
+    .conditionLabel { gap: 4px; padding: 5px 7px }
+    .conditionLabel strong { font-size: 11px }
+    .conditionLabel span { font-size: 9px }
+    body.inquiry #actions.physicsActions { gap: 5px }
+    body.inquiry #actions.physicsActions button { font-size: 11px; min-height: 35px; padding: 5px 4px }
+    #lessonTime { font-size: 10px }
+}
+/* Keep every experiment in reach when the screen rotates or a phone is
+   narrow. Allow the longer lesson names to use the space below the model. */
+@media (max-width:600px) and (orientation:portrait) {
+    body.inquiry #choices { min-height: 0; flex: 1 1 auto; gap: 5px }
+    body.inquiry .choice.wide { min-width: 0; height: 100%; padding: 3px 1px 5px; gap: 2px;
+        flex-direction: column; justify-content: center; text-align: center; font-size: clamp(10.5px,3vw,14px) }
+    body.inquiry .choice.wide img { max-width: 100%; flex: 1 1 0; min-height: 0; height: auto }
+    body.inquiry .choice.wide span { flex: 0 0 auto; line-height: 1.12; text-wrap: balance }
+}
+@media (max-width:430px) and (orientation:portrait) {
+    body.inquiry { --shelf: max(150px,20vh) }
+    body.inquiry #lessonGroups { display: flex; flex-wrap: wrap; border-radius: 15px; gap: 2px }
+    body.inquiry #lessonGroups button { flex: 1 1 23%; min-height: 27px; padding: 3px 2px; font-size: clamp(11px,3.2vw,13px) }
+    .conditionLabel { padding: 5px; gap: 4px }
+    body.inquiry #actions.physicsActions { gap: 5px }
+    body.inquiry #actions.physicsActions button { padding: 4px 2px; min-height: 40px; font-size: 12px }
+}
+body.lessonTrip #actions.answers button:last-child { grid-column: 1 / -1 }
+@media (max-width: 510px) {
+    #actions.tripActions button { flex: 1 1 0; padding-inline: 4px }
+    body.lessonTrip.storyPlay #actions button { flex: 1 1 0; padding-inline: 4px }
+    body.lessonTrip #watchControls { max-width: 96vw; gap: 5px }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important } }
+
+/* Wave 2: Language switcher, Comfort & Sensory Atelier (045), Sunset Wind-Down (042), and Studios */
+.langSelect {
+  height: 44px; padding: 0 10px; border-radius: 999px; border: 1px solid #ffffff40;
+  background: #0b2137bc; color: var(--ivory); font: inherit; font-size: 13px; font-weight: 750;
+  cursor: pointer; backdrop-filter: blur(12px);
+}
+.langSelect option { background: var(--navy); color: var(--ivory) }
+#atelier[aria-pressed=true] { color: var(--yellow); border-color: var(--yellow) }
+#bilingualLine {
+  margin-top: 8px; max-width: 470px; font-size: clamp(14px, 1.3vw, 21px);
+  color: var(--mint); opacity: .92; line-height: 1.35;
+}
+#studioPanel {
+  margin-top: 14px; padding: 12px 14px; border-radius: 16px;
+  background: #091d35d8; border: 1px solid #ffffff38; backdrop-filter: blur(10px);
+  display: flex; flex-direction: column; gap: 10px; max-width: 560px;
+}
+#studioPanel .studioMeta { font-size: 13px; color: var(--mint); font-weight: 700; letter-spacing: .04em }
+#studioPanel .studioReadout { font-size: 15px; line-height: 1.35; color: var(--ivory) }
+#studioPanel .studioRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+#studioPanel .studioSlider { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 650 }
+#studioPanel input[type=range] { flex: 1; accent-color: var(--yellow) }
+#studioPanel .chip, .presetRow .chip {
+  min-height: 36px; padding: 5px 13px; font-size: 13px; border-radius: 999px;
+  background: #13314f; border: 1px solid #ffffff50; color: var(--ivory);
+}
+#studioPanel .chip[aria-pressed=true], .presetRow .chip[aria-pressed=true] {
+  background: var(--mint); color: var(--navy); border-color: var(--mint);
+}
+.loomSlots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px }
+.loomBead {
+  min-height: 40px; border-radius: 12px; border: 2px solid #ffffff55;
+  font-size: 12px; font-weight: 800; color: #0e1c2d;
+}
+.strataGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px }
+.strataBtn {
+  min-height: 42px; padding: 6px 8px; border-radius: 12px; font-size: 12px;
+  background: #233c54; border: 1px solid #ffffff44; color: var(--ivory);
+}
+.strataBtn.dug { background: #3a5a44; border-color: var(--mint) }
+.atelierSection { margin-top: 16px }
+.atelierSection h3 { margin: 0 0 8px; font-size: 14px; letter-spacing: .09em; text-transform: uppercase; color: var(--mint) }
+.atelierSection select {
+  min-height: 38px; padding: 4px 10px; border-radius: 10px; border: 1px solid #ffffff45;
+  background: #14304d; color: var(--ivory); font: inherit; font-size: 14px;
+}
+.presetRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 }
+.rangeSetting { flex-direction: column; align-items: stretch; gap: 8px }
+.rangeSetting label { display: flex; justify-content: space-between; align-items: center }
+.rangeSetting input[type=range] { width: 100%; accent-color: var(--mint) }
+.smallNote { font-size: 14px; color: #c7d9e6; margin: 0 0 6px }
+
+/* Comfort & Sensory Atelier overrides (045) */
+body.comfort-spaced {
+  font-family: "Atkinson Hyperlegible", "Verdana", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0.045em; word-spacing: 0.12em;
+}
+body.comfort-spaced h1 { letter-spacing: 0.01em; line-height: 1.08 }
+body.comfort-spaced #description, body.comfort-spaced p { line-height: 1.62 }
+body.comfort-contrast {
+  --ivory: #ffffff; --navy: #050a12; --yellow: #ffe066; --mint: #7fffe0;
+  background: #050a12;
+}
+body.comfort-contrast nav, body.comfort-contrast .secondary, body.comfort-contrast #studioPanel,
+body.comfort-contrast dialog {
+  background: #050a12f5; border-color: #7fffe0;
+}
+body.comfort-contrast .choice { background: #050a12ee; border: 2px solid #7fffe0 }
+body.comfort-contrast .shade { background: linear-gradient(90deg, #02070ee8 0%, #040c18c4 38%, #040c1840 70%) }
+body.comfort-calm *, body.comfort-calm *::before, body.comfort-calm *::after {
+  animation: none !important; transition: none !important;
+}
+
+/* Gentle Sunset Wind-Down overlay (042) */
+#sunsetOverlay {
+  position: fixed; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle at 72% 24%, rgba(255, 190, 92, calc(var(--sunset, 0) * 0.42)),
+    rgba(138, 66, 48, calc(var(--sunset, 0) * 0.34)) 45%,
+    rgba(12, 18, 44, calc(var(--sunset, 0) * 0.62)) 100%);
+}
+#fireflies { position: absolute; inset: 0; overflow: hidden }
+.firefly {
+  position: absolute; width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle, #fff7b8 0%, #ffd466 45%, transparent 75%);
+  opacity: calc(var(--sunset, 0) * 0.9);
+  animation: driftFirefly 6s ease-in-out infinite alternate;
+}
+@keyframes driftFirefly {
+  from { transform: translate(0, 0) scale(.85) }
+  to { transform: translate(16px, -22px) scale(1.2) }
+}
+#sunsetBanner {
+  position: fixed; top: calc(var(--top) + 12px); left: 50%; transform: translateX(-50%);
+  width: min(560px, 90vw); padding: 14px 20px; border-radius: 18px;
+  background: rgba(20, 18, 36, 0.90); border: 1px solid #ffd477aa;
+  text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+#sunsetBanner .eyebrow { justify-content: center; color: var(--yellow); margin-bottom: 4px }
+#sunsetBanner p { font-size: 16px; line-height: 1.4; color: #fff6e2 }
+
+@media (max-width: 1040px) {
+  .langSelect { height: 38px; padding: 0 7px; font-size: 12px }
+}
+
+/* ------------------------------------------------ the places made of toys */
+#play { position: fixed; inset: 0; z-index: 1 }
+#toys { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none }
+#toys:focus-visible { box-shadow: inset 0 0 0 4px #fff }
+body.playing header { background: linear-gradient(#0a2239b8, #0a223900) }
+#say { position: absolute; left: 50%; top: calc(var(--top) + 4px); transform: translateX(-50%); width: max-content; max-width: min(92vw, 720px); pointer-events: none;
+  display: grid; justify-items: center; gap: 3px; padding: 12px 26px 14px; border-radius: 26px; background: #fffaf0f2; color: var(--navy); text-align: center; box-shadow: 0 6px 0 #0e243a26 }
+#say strong { font-size: clamp(20px, 2.1vw, 32px); font-weight: 850; letter-spacing: -.035em; line-height: 1.1 }
+#say span { font-size: clamp(16px, 1.45vw, 22px); font-weight: 600; line-height: 1.3; text-wrap: balance }
+#say em { font-style: normal; font-size: 14px; font-weight: 750; color: #0b6b5b }
+#say em:empty { display: none }
+#playBack { position: absolute; right: var(--pad); top: calc(var(--top) + 12px); min-height: 46px; font-size: 16px }
+#playBar { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px var(--pad) max(16px, env(safe-area-inset-bottom)); display: grid; gap: 10px; justify-items: center; background: linear-gradient(#0a223900, #0a2239a8 62%); pointer-events: none }
+#playBar > div { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px; pointer-events: auto }
+#playBar > div::-webkit-scrollbar { display: none }
+.toyChip { flex: none; min-height: 48px; padding: 0 18px; background: #fffaf0f0; color: var(--navy); font-size: 16px; font-weight: 750; white-space: nowrap }
+.toyChip.done { background: #ffe69a }
+.toyChip.done::before { content: '\2605'; color: #b06d00 }
+.toyChip[aria-current=true] { box-shadow: inset 0 0 0 3px #1c8f7d }
+#playRings button, #playPlaces button { flex: none; gap: 10px; min-height: 58px; padding: 5px 20px 5px 5px; border-radius: 18px; background: #0e2c48e8; font-size: 16px; border: 2px solid #ffffff52 }
+#playRings button { min-height: 48px; font-size: 15px }
+#playRings img, #playPlaces img { height: 46px; width: 74px; object-fit: cover; border-radius: 13px; pointer-events: none }
+#playRings img { height: 38px; width: 58px; border-radius: 11px }
+#playRings button[aria-current=true], #playPlaces button[aria-current=true] { background: var(--ivory); color: var(--navy); border-color: var(--yellow) }
+#playRings button.done span::after { content: ' \2605'; color: #e0a100 }
+@media (max-width: 760px) {
+  #say { padding: 9px 18px 11px; border-radius: 20px }
+  #playBar > div { max-width: 100vw; width: 100%; justify-content: safe center }
+  #playPlaces button { flex: 1 1 0; flex-direction: column; gap: 3px; padding: 4px 4px 7px; font-size: 13px; min-width: 0 }
+  #playPlaces img { width: 100%; height: 42px }
+  #playBack { top: auto; bottom: calc(var(--bar, 220px) - 8px); right: 12px; min-height: 44px; font-size: 14px; padding: 0 16px }
+  .toyChip { min-height: 46px; padding: 0 15px; font-size: 15px }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #say { padding: 5px 16px 7px; top: calc(var(--top) + 2px) }
+  #say strong { font-size: 17px } #say span { font-size: 14px }
+  #playBar { gap: 4px; padding-top: 6px; padding-bottom: 6px }
+  #playPlaces button, #playRings button, .toyChip { min-height: 44px }
+  #playPlaces img { height: 32px; width: 50px }
+}

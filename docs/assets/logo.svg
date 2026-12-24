@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img">
+<title>Kids World logo: a small globe with a red ring</title>
+<style>
+text{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;fill:#0e243a}
+.h{font-size:22px;font-weight:800}.p{font-size:17px}.mid{text-anchor:middle}.n{font-size:30px;font-weight:800}
+.l{fill:none;stroke:#0e243a;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+
+</style>
+<rect x="0" y="0" width="120" height="120" rx="28" fill="#ffd23f"/><g transform="translate(8 9) scale(2)"><circle cx="26" cy="26" r="17" fill="#5fd3b4"/><path d="M12 18l9-2 6 6-5 5 5 5-6 10A17 17 0 0 1 12 18M31 10l9 8-7 6-6-4zM39 27l-8 7 3 6 8-8z" fill="#1c6f9c"/><path d="M10 27C-6 46 29 32 43 21q9-8-1-8" stroke="#c8323b" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M10 2l1.5 5.5L17 9l-5.5 1.5L10 16l-1.5-5.5L3 9l5.5-1.5z" fill="#fffaf0"/></g>
+</svg>
