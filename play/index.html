@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10233a">
+  <title>Kids World · 3D field trips</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=1e0f2d1a">
+  <script defer src="kids-core.js?v=cf225e08"></script>
+  <script defer src="toys.js?v=719840e2"></script>
+  <script defer src="play.js?v=7662aa92"></script>
+  <script defer src="app.js?v=4d9dbfaf"></script>
+</head>
+<body>
+  <div id="art" aria-hidden="true"></div>
+  <canvas id="scene" aria-label="Interactive 3D world. Drag to turn around. Double-click to face forward."></canvas>
+  <div class="shade"></div>
+  <div id="sunsetOverlay" aria-hidden="true" hidden>
+    <div id="fireflies"></div>
+    <div id="sunsetBanner" role="status" aria-live="polite">
+      <div class="eyebrow" id="sunsetEyebrow">GOLDEN SUNSET</div>
+      <p id="sunsetCueText">Sunset is here. Let's take a cozy break and look at the farthest window in your room.</p>
+    </div>
+  </div>
+  <header>
+    <a class="brand" href="#" aria-label="Kids World home">
+      <svg viewBox="0 0 52 52" width="48" height="48" aria-hidden="true">
+        <circle cx="26" cy="26" r="17" fill="#7ce7cd"/>
+        <path d="M12 18l9-2 6 6-5 5 5 5-6 10A17 17 0 0 1 12 18M31 10l9 8-7 6-6-4zM39 27l-8 7 3 6 8-8z" fill="#2278a6"/>
+        <path d="M10 27C-6 46 29 32 43 21q9-8-1-8" stroke="#ffda70" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        <path d="M10 2l1.5 5.5L17 9l-5.5 1.5L10 16l-1.5-5.5L3 9l5.5-1.5zM42 35l1.5 4.5L48 41l-4.5 1.5L42 47l-1.5-4.5L36 41l4.5-1.5z" fill="#fff4d7"/>
+      </svg><span>Kids World</span>
+    </a>
+    <nav aria-label="Experiences">
+      <button data-nav="play">Play</button>
+      <button data-nav="learn"><span class="fullLabel">How it works</span><span class="miniLabel">Learn</span></button>
+      <button data-nav="little"><span class="fullLabel">Ages 4–7</span><span class="miniLabel">4–7</span></button>
+      <button data-nav="studios"><span class="fullLabel">Studios</span><span class="miniLabel">Labs</span></button>
+      <button data-nav="worlds">Worlds</button>
+      <button data-nav="stories">Stories</button>
+      <button data-nav="lab">Lab</button>
+      <button data-nav="guide"><span class="fullLabel">Field guide</span><span class="miniLabel">Guide</span></button>
+      <button data-nav="films"><span class="fullLabel">3D &amp; 360°</span><span class="miniLabel">Films</span></button>
+    </nav>
+    <div class="tools">
+      <select id="langQuick" class="langSelect" aria-label="Language" title="Language">
+        <option value="en">EN</option>
+        <option value="es">ES</option>
+        <option value="fr">FR</option>
+        <option value="de">DE</option>
+        <option value="ja">JA</option>
+      </select>
+      <button id="atelier" class="icon" aria-label="Comfort Atelier, language, and sunset preview" title="Comfort Atelier &amp; Sunset"></button>
+      <button id="sound" class="icon" aria-label="Turn on narration" title="Narration"></button>
+      <button id="stereo" class="icon" aria-label="Compare left and right eye views" title="Compare left and right eye views"></button>
+      <button id="help" class="icon" aria-label="Controls and safety" title="Controls and safety"></button>
+    </div>
+  </header>
+  <main>
+    <section id="play" aria-label="Play" hidden>
+      <canvas id="toys" tabindex="0" aria-label="A 3D place full of toys. Drag or use the arrow keys to look around. Tap a toy, or press Enter for the one in the middle. The same toys are buttons below."></canvas>
+      <div id="say" role="status" aria-live="polite"><strong id="sayTitle"></strong><span id="sayText"></span><em id="sayMore"></em></div>
+      <button id="playBack" class="secondary" hidden>See everything</button>
+      <div id="playBar">
+        <div id="playRings" role="group" aria-label="Choose a ring of exhibits" hidden></div>
+        <div id="playList" role="group" aria-label="Things to press"></div>
+        <div id="playPlaces" role="group" aria-label="Choose a place"></div>
+      </div>
+    </section>
+    <section id="story" aria-live="polite">
+      <div id="kicker"></div>
+      <h1 id="name">Kids World</h1>
+      <p id="description">Preparing your field trip…</p>
+      <p id="bilingualLine" hidden></p>
+      <div id="studioPanel" hidden></div>
+      <div id="actions"></div>
+      <div id="lessonProgress">
+        <div id="clock" hidden><span></span></div>
+        <span id="lessonTime" role="timer" aria-label="Elapsed presentation time" hidden></span>
+      </div>
+    </section>
+    <div id="conditionLabels" role="group" aria-label="Side-by-side test settings" hidden>
+      <div class="conditionLabel"><span>Left</span><strong id="leftSetting"></strong></div>
+      <div class="conditionLabel"><span>Right</span><strong id="rightSetting"></strong></div>
+    </div>
+    <div id="objects" aria-label="Choose the matching object" hidden></div>
+    <div id="viewTools">
+      <button id="reset" title="Face forward" aria-label="Face forward"></button>
+      <button id="turn" hidden>Turn</button>
+      <span id="dragHint">Drag to look around</span>
+    </div>
+    <footer id="shelf">
+      <div id="shelfHeading">
+        <span id="shelfLabel"></span>
+        <div id="lessonGroups" aria-label="Choose a topic" role="group" hidden></div>
+        <div class="stepper">
+          <button id="prev" aria-label="Previous"></button>
+          <button id="next" aria-label="Next"></button>
+        </div>
+      </div>
+      <div id="choices" aria-label="Choose a destination"></div>
+    </footer>
+    <div id="watchControls" hidden></div>
+    <button id="showNotes" class="secondary" hidden>Show controls</button>
+    <div id="pair" hidden>
+      <span>Left eye</span><span>Right eye</span>
+      <button class="primary" id="closePair">Return to a single view</button>
+    </div>
+    <div id="error" role="alert" hidden></div>
+  </main>
+  <dialog id="guide">
+    <button class="icon" id="closeHelp" aria-label="Close help">×</button>
+    <div class="eyebrow">EXPLORER NOTES</div>
+    <h2>Look around, then choose.</h2>
+    <p>Drag the scene for a full turn. Double-click the landscape or use the compass to face forward. Use the arrow keys to move between destinations.</p>
+    <p><strong>Play</strong> · Tap any toy and see what it does. In <em>How things work</em>, tap an exhibit three times to see all its steps. In <em>Build a town</em>, pick something on the shelf and tap the grass.</p>
+    <p><strong>How it works</strong> · Make a prediction. Run both tests and explain what changed in your own words. Some tests can replay side by side, in half speed or in quarter-second steps. Choose Why to hear the explanation, then try it in a different situation. Models simplify size and time so you can see what changes.</p>
+    <p><strong>Find it</strong> · Follow a clue and choose one of three models. In the lab, select either condition to run an experiment, then try the other.</p>
+    <p><strong>Ages 4–7</strong> · Little Learners are short picture-and-voice tasks for four- to seven-year-olds: look, think, choose, then hear why. Two first-try successes move up the agency ladder; a fast guess or Show me opens one scaffold. How things are made adds five making stories and short real films.</p>
+    <p><strong>Stories</strong> · Each 40-second 3D story has four scenes and a question. Hide the controls to look around. The question appears when the story finishes.</p>
+    <p><strong>On Oculus Go</strong> · For ages 13+ with adult supervision. Stay seated, take breaks and stop if uncomfortable. Aim the dot at a button for just over a second. Look away to cancel.</p>
+    <p><strong>On this screen</strong> · Younger learners can use the screen with an adult. The eye-view button compares camera positions. Only a connected Go can demonstrate tracking and lens correction.</p>
+    <div class="setting"><label for="dwell">Try hands-free selection with the pointer</label><input id="dwell" type="checkbox"></div>
+    <details>
+      <summary>About these field trips</summary>
+      <p>Original 3D exhibits and an atlas based on Natural Earth. NASA Goddard, NASA Scientific Visualization Studio, and NASA/CXC/Pontifical Catholic University of Chile/C. Russell et al. provide the four space 360° films; NOAA Sanctuaries, Mount Rainier National Park and cbdawson provide the four real-world Creative Commons Attribution 360° films. The synthetic narration was generated locally with Piper.</p>
+      <p>In <strong>3D &amp; 360°</strong>, choose <strong>3D films</strong> for three NASA Goddard stereo excerpts about the Moon, laser mapping and radio astronomy. A screen shows the left view. Use the eye button during playback to compare both views.</p>
+      <p>Select <strong>Visit places</strong> to explore real panoramas from the National Park Service, Poly Haven and Wikimedia Commons. Find the clue, reveal the answer or hide the controls for an open view.</p>
+      <p>The paintings were made with AI (Google Gemini and Nano Banana). The narrator is a computer voice. No accounts, ads or saved scores.</p>
+    </details>
+  </dialog>
+  <dialog id="atelierDialog">
+    <button class="icon" id="closeAtelier" aria-label="Close Comfort Atelier">×</button>
+    <div class="eyebrow">COMFORT &amp; SENSORY ATELIER</div>
+    <h2>Tailor light, language, and pacing.</h2>
+    <div class="atelierSection">
+      <h3>Language &amp; Bilingual Echo</h3>
+      <div class="setting">
+        <label for="langSelect">Primary language</label>
+        <select id="langSelect">
+          <option value="en">English (en)</option>
+          <option value="es">Español (es)</option>
+          <option value="fr">Français (fr)</option>
+          <option value="de">Deutsch (de)</option>
+          <option value="ja">日本語 (ja)</option>
+        </select>
+      </div>
+      <div class="setting">
+        <label for="bilingualToggle">Bilingual caption echo</label>
+        <input id="bilingualToggle" type="checkbox">
+      </div>
+      <div class="setting">
+        <label for="secondaryLang">Secondary language</label>
+        <select id="secondaryLang">
+          <option value="es">Español (es)</option>
+          <option value="en">English (en)</option>
+          <option value="fr">Français (fr)</option>
+          <option value="de">Deutsch (de)</option>
+          <option value="ja">日本語 (ja)</option>
+        </select>
+      </div>
+    </div>
+    <div class="atelierSection">
+      <h3>Neuro-Inclusive Comfort</h3>
+      <div class="presetRow">
+        <button type="button" class="chip" id="presetDefault">Standard</button>
+        <button type="button" class="chip" id="presetCalm">Calm sensory</button>
+        <button type="button" class="chip" id="presetContrast">High visibility</button>
+      </div>
+      <div class="setting"><label for="comfortSpaced">Spaced hyperlegible typography</label><input id="comfortSpaced" type="checkbox"></div>
+      <div class="setting"><label for="comfortContrast">High-contrast cream &amp; ink palette</label><input id="comfortContrast" type="checkbox"></div>
+      <div class="setting"><label for="comfortMotion">Calm reduced motion</label><input id="comfortMotion" type="checkbox"></div>
+      <div class="setting"><label for="comfortCalm">Calm audio cap &amp; slower voice</label><input id="comfortCalm" type="checkbox"></div>
+      <div class="setting rangeSetting">
+        <label for="comfortDwell">Pointer dwell time <strong id="comfortDwellValue">1.15 s</strong></label>
+        <input id="comfortDwell" type="range" min="0.70" max="2.00" step="0.05" value="1.15">
+      </div>
+    </div>
+    <div class="atelierSection">
+      <h3>Gentle Sunset Wind-Down Preview</h3>
+      <p class="smallNote">Preview the 30-second golden twilight (9:30 → 10:00) leading into the rest screen.</p>
+      <div class="setting">
+        <label for="sunsetActive">Preview twilight wind-down</label>
+        <input id="sunsetActive" type="checkbox">
+      </div>
+      <div class="setting rangeSetting">
+        <label for="sunsetProgress">Twilight progress <strong id="sunsetProgressValue">0%</strong></label>
+        <input id="sunsetProgress" type="range" min="0" max="100" step="1" value="0">
+      </div>
+      <div class="presetRow">
+        <button type="button" class="chip" id="sunsetAnimate">Play 30 s twilight</button>
+        <button type="button" class="chip" id="sunsetReset">Clear twilight</button>
+      </div>
+    </div>
+  </dialog>
+  <video id="film" playsinline muted preload="none" hidden></video>
+  <audio id="voice" preload="none"></audio>
+</body>
+</html>

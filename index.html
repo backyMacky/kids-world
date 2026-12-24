@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kids World: a free 3D play park that shows how things work</title>
+<meta name="description" content="Launch a rocket, build a town and press 36 exhibits that show how the world works. Free, in your browser. No ads, no accounts, nothing to buy.">
+<meta property="og:title" content="Kids World: press it, see how it works">
+<meta property="og:description" content="A free 3D play park for curious children. No ads, no accounts, nothing to buy.">
+<meta property="og:image" content="https://backymacky.github.io/kids-world/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5aa5e0">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css?v=6733cead">
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html"><img src="img/icon.png" alt="" width="44" height="44">Kids World</a>
+<nav aria-label="Pages"><a href="#places">What's inside</a><a href="coloring.html">Coloring pages</a><a href="grown-ups.html">Parents and teachers</a></nav>
+<a class="button small" href="play/">Play now</a></header>
+<main>
+
+<section class="hero" id="hero">
+<canvas id="park" tabindex="0" aria-label="A 3D play park with a dinosaur, a rocket, an elephant and a rainbow piano. Tap a toy to set it off. Drag to look around."></canvas>
+<img class="still" src="img/park.jpg" alt="A green dinosaur, a red and white rocket, an elephant with a crown and a rainbow piano in a sunny park" width="1600" height="900">
+<div class="pitch">
+<h1>Press it.<br>See how it works.</h1>
+<p>A free 3D play park for curious children. Launch the rocket, then find out how a heart beats and where rain comes from.</p>
+<p class="acts"><a class="button big" href="play/">Play now</a><button class="button big light" type="button" id="wake" hidden>Turn the sound on</button></p>
+</div>
+<p class="bubble" id="bubble" role="status">Go on, tap the dinosaur.</p>
+</section>
+
+<ul class="promise" aria-label="Our promise"><li>Free</li><li>No ads</li><li>No accounts</li><li>Nothing to buy</li><li>Opens in your browser</li></ul>
+
+<section class="sheet" id="exhibits"><div class="in stagewrap">
+<div class="words"><h2>Three presses, one idea</h2>
+<p>Every exhibit is a working model. Each press moves it on one step, says one short sentence and shows it happen.</p>
+<div class="rings" id="rings" role="group" aria-label="Choose a ring"></div></div>
+<div class="stage"><canvas id="exhibit" tabindex="0" aria-label="One exhibit. Press it to see the next step."></canvas>
+<div class="card" role="status" aria-live="polite"><strong id="ex-title">Your beating heart</strong><span id="ex-text">Press the exhibit.</span></div>
+<div class="stagebar"><button type="button" class="round" id="ex-back" aria-label="Previous exhibit">&#8592;</button><button type="button" class="button" id="ex-press">Press it</button><button type="button" class="round" id="ex-next" aria-label="Next exhibit">&#8594;</button></div></div>
+</div></section>
+
+<section class="sheet tint" id="places"><div class="in">
+<h2>Six places, 36 exhibits</h2>
+<div class="tiles">
+<a class="tile" href="play/#exhibits-0"><img src="img/ring-0.jpg" alt="Exhibits about nature on stone stands in a garden with pink blossom trees" width="960" height="540" loading="lazy"><h3>Nature</h3><p><b>A blossom garden.</b> Seeds, butterflies, chicks, bees, rain and who eats what.</p></a>
+<a class="tile" href="play/#exhibits-1"><img src="img/ring-1.jpg" alt="A globe, a small Moon model and a rainbow drop in a desert with a volcano" width="960" height="540" loading="lazy"><h3>Earth and sky</h3><p><b>A desert by the sea.</b> A volcano, day and night, the Moon, rainbows, ice and wind.</p></a>
+<a class="tile" href="play/#exhibits-2"><img src="img/ring-2.jpg" alt="A seesaw, a pulley and a magnet on wooden boards by a river with a windmill" width="960" height="540" loading="lazy"><h3>Machines</h3><p><b>A harbour full of workshops.</b> Gears, a seesaw, a pulley, magnets, a light bulb and wind power.</p></a>
+<a class="tile" href="play/#exhibits-3"><img src="img/ring-3.jpg" alt="A cow, a water tank and a traffic light on a cobbled square in a village" width="960" height="540" loading="lazy"><h3>Every day</h3><p><b>A village square.</b> Bread, milk, floating, traffic lights, recycling and tap water.</p></a>
+<a class="tile" href="play/#exhibits-4"><img src="img/ring-4.jpg" alt="Lungs, a stomach, teeth and an arm in a park with a running track" width="960" height="540" loading="lazy"><h3>Your body</h3><p><b>A sports park.</b> Heart, lungs, food, teeth, muscles and ears.</p></a>
+<a class="tile" href="play/#exhibits-5"><img src="img/ring-5.jpg" alt="A fish, a bat, an octopus and a spider by a lake at sunset" width="960" height="540" loading="lazy"><h3>Animals</h3><p><b>A lake at sunset.</b> Birds, fish, bats, an octopus, a spider and a frog.</p></a>
+</div></div></section>
+
+<section class="sheet" id="inside"><div class="in">
+<h2>And there is more</h2>
+<div class="tiles">
+<a class="tile wide" href="play/#play"><img src="play/art/play_park.jpg" alt="" loading="lazy"><h3>Play park</h3><p>Twelve big toys. Find all twelve surprises and the fireworks start.</p></a>
+<a class="tile" href="play/#stories"><img src="play/art/story_bee.jpg" alt="" loading="lazy"><h3>3D stories</h3><p>Swim with a turtle, or fly along with a bee.</p></a>
+<a class="tile" href="play/#build"><img src="play/art/build_yard.jpg" alt="" loading="lazy"><h3>Build a town</h3><p>28 things to put on the grass. Then turn on the night.</p></a>
+<a class="tile wide" href="play/#learn"><img src="play/art/topics.jpg" alt="" loading="lazy"><h3>28 experiments</h3><p>Guess first. Run both tests. Then explain what changed.</p></a>
+<a class="tile wide" href="play/#little"><img src="play/art/little_home.jpg" alt="" loading="lazy"><h3>Ages 4 to 7</h3><p>Counting, shapes, sounds and patterns, all read aloud.</p></a>
+<a class="tile" href="play/#worlds"><img src="play/art/world_coral_reef.jpg" alt="" loading="lazy"><h3>Eight worlds</h3><p>From a coral reef to the rings of Saturn.</p></a>
+<a class="tile" href="play/#studios"><img src="play/art/studio_microscope.jpg" alt="" loading="lazy"><h3>Studios</h3><p>Bend light, dig up fossils, grow a bean, weave a pattern.</p></a>
+<a class="tile wide" href="play/#films"><img src="play/art/trips_360.jpg" alt="" loading="lazy"><h3>Real places, all around you</h3><p>360° films and photos of a reef, a redwood creek, the Grand Canyon and space.</p></a>
+</div></div></section>
+
+<section class="sheet tint" id="first"><div class="in">
+<h2>Your first ten minutes together</h2>
+<ol class="three">
+<li><img src="img/step-play.jpg" alt="The rocket taking off in the play park" width="640" height="400" loading="lazy"><h3>Let them set things off</h3><p>Start in the play park. Say nothing for a minute. Ask: <q>What do you think that one does?</q></p></li>
+<li><img src="img/step-press.jpg" alt="The heart exhibit with blood going round" width="640" height="400" loading="lazy"><h3>Press one exhibit three times</h3><p>Before the last press, ask: <q>What do you think happens next?</q></p></li>
+<li><img src="play/art/rest.jpg" alt="A sleeping toy rabbit on a window sill at night" width="640" height="360" loading="lazy"><h3>Stop, and find it for real</h3><p>Feel your own heartbeat. Look for a cloud. Then close the screen.</p></li>
+</ol>
+<p class="acts"><a class="button" href="play/">Start playing</a><a class="more" href="grown-ups.html">Lesson plan, topics and questions to ask</a></p>
+</div></section>
+
+<section class="sheet" id="coloring"><div class="in">
+<h2>Away from the screen</h2>
+<p class="lead">Four coloring pages to print, free. While they color, ask what they remember.</p>
+<div class="sheets"><a href="coloring.html#rocket"><img src="img/color-rocket.png" alt="Coloring page: a rocket taking off" width="1344" height="756" loading="lazy"></a><a href="coloring.html#octopus"><img src="img/color-octopus.png" alt="Coloring page: an octopus between rocks" width="1344" height="756" loading="lazy"></a><a href="coloring.html#bee"><img src="img/color-bee.png" alt="Coloring page: a bee flying to a flower" width="1344" height="756" loading="lazy"></a></div>
+<p class="acts"><a class="button" href="coloring.html">See all four</a></p>
+</div></section>
+
+<section class="sheet tint" id="headset"><div class="in narrow"><h2>For the Oculus Go, soon</h2><p>The same Kids World is also made for the old Oculus Go headset, for ages 13 and up. It comes here once it has passed its test on a real headset.</p></div></section>
+
+<section class="sheet" id="questions"><div class="in narrow">
+<h2>Questions</h2>
+<details><summary>What does it cost?</summary><p>Nothing. There are no ads, no purchases and no paid version.</p></details>
+<details><summary>What do you know about my child?</summary><p>Nothing. There is no account, no cookie and no tracking, and nothing they do is saved. The website is hosted by GitHub, which logs visitors' internet addresses to keep its service safe. <a href="privacy.html">Privacy in plain words</a></p></details>
+<details><summary>Which device do I need?</summary><p>A computer, tablet or phone with an up-to-date browser. A bigger screen is nicer. The 3D models are made on your own device, so it opens fast.</p></details>
+<details><summary>Which ages is it for?</summary><p>The play park, exhibits and picture tasks are made for about 4 to 8. The experiments and field guide are for about 7 and up. Sit with younger children.</p></details>
+<details><summary>Which language?</summary><p>English. The narrator reads everything aloud. A few buttons also come in Spanish, French, German and Japanese.</p></details>
+<details><summary>Is it proven to teach?</summary><p>No study has been done. It follows published advice for children's learning apps, and every fact has a source. <a href="grown-ups.html#sources">See the sources</a></p></details>
+<details><summary>Who made the pictures and the voice?</summary><p>The paintings were made with AI, and the narrator is a computer voice. The films and photos are real. <a href="credits.html">All credits</a></p></details>
+</div></section>
+</main>
+<footer><div class="in"><p><a href="play/">Play</a><a href="coloring.html">Coloring pages</a><a href="grown-ups.html">Parents and teachers</a><a href="privacy.html">Privacy</a><a href="credits.html">Credits</a><a href="https://github.com/backyMacky/kids-world">GitHub</a></p>
+<p class="tip">For grown-ups: everything here is free. If you like, you can <a href="https://buymeacoffee.com/bloombrine">buy the maker a coffee</a>. It unlocks nothing.</p>
+<p class="fine">Not connected to or endorsed by Meta, NASA, NOAA, the National Park Service or Google.</p></div></footer>
+<script defer src="kids-toys.js?v=a8f3e055"></script>
+<script defer src="toys.js?v=719840e2"></script>
+<script defer src="site.js?v=3a3dff40"></script>
+</body>
+</html>
