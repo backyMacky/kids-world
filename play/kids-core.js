@@ -4984,6 +4984,10 @@ return ((((Math.floor($f($f(((((a>>16))&255))*($f(1-t)))+$f(((((b>>16))&255))*t)
 }
 static shadeUnit(base,nx,ny,nz){
 let light=$f($f($f((-0.46000000834465027)*nx)+$f(0.7699999809265137*ny))+$f(0.4399999976158142*nz));
+if(Mesh._fine){
+let bright=$f(0.8700000047683716+$f(0.23999999463558197*light));
+return ((bright>1)?Mesh.mix_I_I_F(base,16774362,$f(bright-1)):Mesh.mix_I_I_F(base,3091043,$f(1-bright)));
+}
 let value=$f(0.7900000214576721+$f(0.27000001072883606*light));
 return ((value>1)?Mesh.mix_I_I_F(base,16774362,$f(value-1)):Mesh.mix_I_I_F(base,1583177,$f(1-value)));
 }
@@ -5038,6 +5042,14 @@ this.tri_F_F_F_F_F_F_F_F_F_I(ax,ay,az,bx,by,bz,cx,cy,cz,rgb);
 this.tri_F_F_F_F_F_F_F_F_F_I(ax,ay,az,cx,cy,cz,dx,dy,dz,rgb);
 }
 box_F_F_F_F_F_F_I(x,y,z,w,h,d,color){
+if(Mesh._fine){
+let thin=Math.min(Math.abs(w),Math.min(Math.abs(h),Math.abs(d)));
+if(((((h<=0.25999999046325684)&&(w>=0.699999988079071))&&(d>=0.30000001192092896))&&Mesh.dark(color)))(color=14923895);
+if((thin>0.012000000104308128)){
+this.softBox$Mesh(x,y,z,$f(w/2),$f(h/2),$f(d/2),Math.min(0.029999999329447746,$f(thin*0.20000000298023224)),color);
+return;
+}
+}
 let l=$f(x-$f(w/2));
 let r=$f(x+$f(w/2));
 let b=$f(y-$f(h/2));
@@ -5050,6 +5062,45 @@ this.quad_F_F_F_F_F_F_F_F_F_F_F_F_I$Mesh(l,t,f,r,t,f,r,t,k,l,t,k,color);
 this.quad_F_F_F_F_F_F_F_F_F_F_F_F_I$Mesh(l,b,k,r,b,k,r,b,f,l,b,f,color);
 this.quad_F_F_F_F_F_F_F_F_F_F_F_F_I$Mesh(r,b,f,r,b,k,r,t,k,r,t,f,color);
 this.quad_F_F_F_F_F_F_F_F_F_F_F_F_I$Mesh(l,b,k,l,b,f,l,t,f,l,t,k,color);
+}
+static dark(c){
+let r=(((c>>16))&255);
+let g=(((c>>8))&255);
+let b=(c&255);
+return (((r<80)&&(((r+g|0)+b|0)<304))&&(b>=r));
+}
+softBox$Mesh(x,y,z,w,h,d,e,color){
+let half=Float32Array.of(w,h,d);
+let at=Float32Array.of(x,y,z);
+for(let axis=0;(axis<3);axis++){
+let u=(((axis+1|0))%3);
+let v=(((axis+2|0))%3);
+for(let side=-1;(side<=1);(side=$int(side+2))){
+for(let i=0;(i<3);i++)for(let j=0;(j<3);j++){
+let di=Int32Array.of(0,1,1,0,1,0);
+let dj=Int32Array.of(0,0,1,0,1,1);
+for(let n=0;(n<6);n++){
+let a=(i+di[n]|0);
+let b=(j+dj[n]|0);
+let ua=(((a===0)||(a===3))?1:0);
+let vb=(((b===0)||(b===3))?1:0);
+let us=((a<2)?(-1):1);
+let vs=((b<2)?(-1):1);
+let rim=Math.max(ua,vb);
+let q=new Float32Array(3);
+let m=new Float32Array(3);
+let lean=(($f(ua+vb)>1.5)?0.5799999833106995:0.7099999785423279);
+(q[axis]=$f(side*($f(half[axis]-(((rim>0)?$f(e*($f(1-lean))):0))))));
+(q[u]=$f(us*($f(half[u]-(((ua>0)?$f(e*($f(1-lean))):e))))));
+(q[v]=$f(vs*($f(half[v]-(((vb>0)?$f(e*($f(1-lean))):e))))));
+(m[axis]=side);
+(m[u]=$f(us*ua));
+(m[v]=$f(vs*vb));
+this.smoothPoint$Mesh($f(at[0]+q[0]),$f(at[1]+q[1]),$f(at[2]+q[2]),color,m[0],m[1],m[2]);
+}
+}
+}
+}
 }
 ballPoint$Mesh(x,y,z,rx,ry,rz,ux,uy,uz,color){
 this.smoothPoint$Mesh($f(x+$f(rx*ux)),$f(y+$f(ry*uy)),$f(z+$f(rz*uz)),color,((rx===0)?0:$f(ux/rx)),((ry===0)?0:$f(uy/ry)),((rz===0)?0:$f(uz/rz)));
@@ -5073,6 +5124,10 @@ else if((rmax>=0.05999999865889549)){
 else {
 (sides=6);
 (rings=3);
+}
+if(Mesh._fine){
+(sides=((rmax>=0.3499999940395355)?24:((rmax>=0.1599999964237213)?18:((rmax>=0.05999999865889549)?14:8))));
+(rings=((rmax>=0.3499999940395355)?14:((rmax>=0.1599999964237213)?10:((rmax>=0.05999999865889549)?8:5))));
 }
 for(let j=0;(j<rings);j++){
 let a0=(3.141592653589793*(((j/rings)-0.5)));
@@ -5120,6 +5175,7 @@ let vy=$f($f(dz*ux)-$f(dx*uz));
 let vz=$f($f(dx*uy)-$f(dy*ux));
 let rmax=Math.max(ra,rb);
 let sides=((rmax>=0.1599999964237213)?10:((rmax>=0.05999999865889549)?8:((rmax>=0.019999999552965164)?6:4)));
+if(Mesh._fine)(sides=((rmax>=0.1599999964237213)?20:((rmax>=0.05999999865889549)?16:((rmax>=0.019999999552965164)?10:6))));
 let startCap=Mesh.shade(color,(-dx),(-dy),(-dz));
 let endCap=Mesh.shade(color,dx,dy,dz);
 for(let i=0;(i<sides);i++){
@@ -5164,6 +5220,10 @@ this.point_F_F_F_I(ex,ey,ez,endCap);
 }
 }
 orb(x,y,z,rx,ry,rz,sides,rings,color){
+if(Mesh._fine){
+(sides=Math.max(sides,Math.min(20,Math.imul(sides,2))));
+(rings=Math.max(rings,Math.min(12,Math.imul(rings,2))));
+}
 for(let j=0;(j<rings);j++){
 let a0=(3.141592653589793*(((j/rings)-0.5)));
 let a1=(3.141592653589793*(((((j+1|0))/rings)-0.5)));
@@ -5192,6 +5252,7 @@ this.ballPoint$Mesh(x,y,z,rx,ry,rz,$f(c0*cn),s0,$f(c0*sn),color);
 }
 }
 lathe(x,y,z,sides,color,profile){
+if(Mesh._fine)(sides=Math.max(sides,Math.min(28,Math.imul(sides,2))));
 for(let k=0;((k+3|0)<profile.length);(k=$int(k+2))){
 let r0=profile[k];
 let y0=profile[(k+1|0)];
@@ -5244,6 +5305,7 @@ this.smoothPoint$Mesh($f(x+$f(r0*cn)),$f(y+y0),$f(z+$f(r0*sn)),color,$f(ar*cn),a
 }
 }
 tube(sides,color,p){
+if(Mesh._fine)(sides=Math.max(sides,Math.min(16,Math.imul(sides,2))));
 let n=(p.length/4|0);
 if((n<2))return;
 let ring=new Float32Array(Math.imul(Math.imul(n,sides),6));
@@ -5345,10 +5407,10 @@ let z=other._data[(i+2|0)];
 }
 }
 }
-$lazy(Mesh,['_SIN','_COS'],()=>{Mesh._SIN=Array.from({length:(16+1|0)},()=>new Float32Array((16+1|0)));
-Mesh._COS=Array.from({length:(16+1|0)},()=>new Float32Array((16+1|0)));
+$lazy(Mesh,['_fine','_SIN','_COS'],()=>{Mesh._fine=false;Mesh._SIN=Array.from({length:(24+1|0)},()=>new Float32Array((24+1|0)));
+Mesh._COS=Array.from({length:(24+1|0)},()=>new Float32Array((24+1|0)));
 {
-for(let sides=1;(sides<=16);sides++){
+for(let sides=1;(sides<=24);sides++){
 for(let i=0;(i<=sides);i++){
 let a=(((2*3.141592653589793)*i)/sides);
 (Mesh._COS[sides][i]=$f(Math.cos(a)));
@@ -6434,15 +6496,15 @@ if(((absLat>=28)&&(absLat<60))){
 let inAutumn=(((north&&(season===AtlasGlobe$Season._AUTUMN)))||((!north&&(season===AtlasGlobe$Season._SPRING))));
 let inWinter=(((north&&(season===AtlasGlobe$Season._WINTER)))||((!north&&(season===AtlasGlobe$Season._SUMMER))));
 let inSummer=(((north&&(season===AtlasGlobe$Season._SUMMER)))||((!north&&(season===AtlasGlobe$Season._WINTER))));
-if(inWinter)return Mesh.mix_I_I_F(8232316,14213860,0.41999998688697815);
-if(inAutumn)return Mesh.mix_I_I_F(8232316,14256714,0.44999998807907104);
-if(inSummer)return Mesh.mix_I_I_F(8232316,6202980,0.3499999940395355);
-return Mesh.mix_I_I_F(8232316,9226610,0.25);
+if(inWinter)return Mesh.mix_I_I_F(AtlasGlobe._LAND,14213860,0.41999998688697815);
+if(inAutumn)return Mesh.mix_I_I_F(AtlasGlobe._LAND,14256714,0.44999998807907104);
+if(inSummer)return Mesh.mix_I_I_F(AtlasGlobe._LAND,6202980,0.3499999940395355);
+return Mesh.mix_I_I_F(AtlasGlobe._LAND,9226610,0.25);
 }
 if(((absLat>=15)&&(absLat<28))){
-return Mesh.mix_I_I_F(8232316,13742969,0.3499999940395355);
+return Mesh.mix_I_I_F(AtlasGlobe._LAND,13742969,0.3499999940395355);
 }
-return Mesh.mix_I_I_F(8232316,4952408,0.3799999952316284);
+return Mesh.mix_I_I_F(AtlasGlobe._LAND,4952408,0.3799999952316284);
 }
 static latLonToUnit(latDeg,lonDeg,out){
 let phi=(latDeg/180*Math.PI);
@@ -6527,16 +6589,18 @@ return ((region<7)?16763737:2216132);
 if((region<7)){
 if(continents)return AtlasGlobe._CONTINENT_COLORS[region];
 if((region===1))return 12833231;
-return 8232316;
+return AtlasGlobe._LAND;
 }
-if((region<12))return (oceans?AtlasGlobe._OCEAN_COLORS[(region-7|0)]:2648202);
-return ((region===12)?2648202:8232316);
+if((region<12))return (oceans?AtlasGlobe._OCEAN_COLORS[(region-7|0)]:AtlasGlobe._WATER);
+return ((region===12)?AtlasGlobe._WATER:AtlasGlobe._LAND);
 }
 static triangleFlat(m,v,a,b,c,color){
 m.tri_F_F_F_F_F_F_F_F_F_I(v[a],v[(a+1|0)],v[(a+2|0)],v[b],v[(b+1|0)],v[(b+2|0)],v[c],v[(c+1|0)],v[(c+2|0)],color);
 }
 }
-$lazy(AtlasGlobe,['_CONTINENT_COLORS','_OCEAN_COLORS','_REGIONS','_LATITUDE','_LONGITUDE','_PORTAL_STOPS','_UNIT_GRID'],()=>{AtlasGlobe._CONTINENT_COLORS=Int32Array.of(15312458,15790297,14254165,9551205,12167135,7517635,10211694);
+$lazy(AtlasGlobe,['_LAND','_WATER','_CONTINENT_COLORS','_OCEAN_COLORS','_REGIONS','_LATITUDE','_LONGITUDE','_PORTAL_STOPS','_UNIT_GRID'],()=>{AtlasGlobe._LAND=(Mesh._fine?9424760:8232316);
+AtlasGlobe._WATER=(Mesh._fine?3843805:2648202);
+AtlasGlobe._CONTINENT_COLORS=Int32Array.of(15312458,15790297,14254165,9551205,12167135,7517635,10211694);
 AtlasGlobe._OCEAN_COLORS=Int32Array.of(3313321,3632574,3190449,6584506,9554391);
 AtlasGlobe._REGIONS=["111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111","1A1A1AAAAAAAAAA1A11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111A1A1A","AAAAAAAAAAAAAAA11111111111111111111111111111111111111AAA1A1AAAAA11A1AAAAA1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111AAAAAAAAAA","AAAAAAAAAAAAAAAA11111111111111111111111111111111111111A1A1AAAAAAAAAAAAAAAAAA1A1A11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111AAAAAAAA","AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1AAAAAAAAAA1111AAAAAAAAAAAAAAAAAAAAAAAAA1A1A1111111111111111111111111111111111111A1111111111111111111111111111111111111111111111111AAAAA","AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA11AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1AAA1A1A1111111A1A1AAAAA1A111111111111111111111111111111111AAAAAAAAAAAAAAA","AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A7A8A8A8A8A8A8A8A8A8A8A8A8A8A8A8A8A8A8A8A8A8A8A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A7A7A7A7","777777777777777777777777777777777777777777777777777777768888888888888888888888888888888888888888888899999999999999999999999999999999999999999999999999999999999999999999999979777777","777777777777777777777777777777777777777777777777777776668888888888888888888888888888888888888888888899999999999999999999999999999999999999999999999999999999999999999999999997777777","777777777777777777777777777777777777777777777777777766668688888888888888888888888888888888888888888899999999999999999999999999999999999999999999999999999999999999999999977777777777","777777777777777777777777777777777777777777777777777777666688888888888888888888888888888888888888888899999999999999999999999999999999999999999999999999999999999999999777777777D77777","777777777777777777777777777777777777777777777777777767666668888888888888888888888888888888888888888899999999999999999999999999999999999999999999999999999999999999977777777777777777","777777777777777777777777777777777777777777777777777777666666668888888888888888888888888888888888888899999999999999999999999999999999999999999999999999999999999933333777777777777777","777777777777777777777777777777777777777777777777777777666666666688888888888888888888888888888888888000009099999999999999999999999999999999999999999933339393333333333377777777777777","777777777777777777777777777777777777777777777777777777666666666666888888888888888888888888888888880000000099999999999999999999999999999999999999993933333333333333333377777777777777","777777777777777777777777777777777777777777777777777777766666666666868888888888888888888888888888080000000000999900999999999999999999999999999999999333333333333333333377777777777777","777777777777777777777777777777777777777777777777777777676666666666666688888888888888888888888888000000000000999900999999999999999999999999999999999999333333333333337777777777777777","777777777777777777777777777777777777777777777777777776666666666666666688888888888888888888888888000000000000009909099999999999999999999999999999999999993333333737377777777777777777","777777777777777777777777777777777777777777777777777766666666666666666686888888888888888888888888000000000000009999999999999999999999999999999999999999999939377773777777777777777777","7777777777777777777777777777777777777777777777777766666666666666666666668888888888888888888888880000000000000099999999999999999999999999999999929297272727977773337377777D7777777777","777777777777777777777777777777777777777777777777776666666666666666666688888888888888888888888888000000000000009999999999999999999999999999999272777777227272733333777777777777777777","777777777777777777777777777777777777777777777777776666666666666666888888888888888888888888888800000000000000000099999999999999999999999999992277222272727777777777777777777777777777","777777777777777777777777777777777777777777777777776766666666666688888888888888888888888088888000000000000000000000999999999999999999999999222277772727777777777777777777777777777777","777777777777777777777777777777777777777777777777757866666666888888888888888888888888000000000000000000000000000000099999999999999229999999927777777777777277777777777777777777777777","777777777777777777777777777777777777777777777755888888688888888888888888888888888800000000000000000000000000000099099999999999992299999999997222777777222777777777777777777777777777","777777777777777777777777777777777777777775755558888888888888888888888888888888888800000000000000000000000000009922229999999999922299999999922222777777277777777777777777777777777777","777777777777777777777777777777777777755555885588888888888888888888888888888888888800000000000000000000000000992222222292999999222222929992222272277777777777777777777777777777777777","777777777777777777777777777777777777555585888888888888888888888888888888888888888800000000000000000000000000922222222929999922222222222222222222222272277777777777777777777777777777","777777777777777777777777777777775555555555888888858888888888888888888888888888888888000000000000000000000092222222992222222222222222222222222222222222727777777777777777777777777777","777777777777777777777777777777775555555555555555858888888888888888888888888888888888080000000000008800080888222222222222222222222222222222222222222222277772777777777777777777777777","777777777777777777777777777775555555555555555555555588888888888888888888888888888888880888080000888884888282222222222222222222222222222222222222222222777272272277777777777777777777","7777777777777777777777777777555555555555555555555555858888888888888888888888888888884844448888488888448422222222222C2222222222222222222222222222222222722277777772777777777777777777","777777777777777777777777777755555555555555555555555555858588888888888888888888888888884844444444484444448888844422CC2222222222222222222222222222222222222222227722777777777777777777","777777777777777777777777777755555555555555555555555555555588858888888888888888888888888844444444444444444444444444442422222222222222222222222222222222222222222227777777777777777777","777777777777777777777777775555555555555555555555585855555555558888888888888888888888848444844444444444444444444444444424222222222222222222222222222222222222222272777777777777777777","777777775777777777777777555555555555555555555558888855555558888888888888888888888888888484888848848844444444444444444444222222222222222222222222222222222222227777777777222277777777","777777777555557575755555555555555555555555858888885855858888888888888888888888888888888888888444448484444444444444444444222222222222222222222222222222222222222222227222772772727777","777257755555555555555555555555555555555555558585858585555588888855558588888888848488888888888848444444444444444444444444222222222222222222222222222222222222222222222222222222222222","2BBBBBBB55555555555555555555555555555B5B5B5B555B5588855558888858555555555585888888888888888888888844444444444BBB4B4B4B4B4422222B2222222222222222222222222222222222222222222222222222","BBBBBBBBBBBBBBBBBBBBBBBBBBBB55B5555555B5B55B5B555558588888888885555555555555855888888888888888888888888BBBBBBBBBBBBB44BBBBBB22222B2222222222222222222222222B2B2B222B2BBBBBBBBBBBBBBB","BBBBBBBBBBBBBBBBBBBBBBBBBBBBB5555B5B5BBB5BB555555585888885855555555555555555555588888888888888888888BBBBBBBBBBBBBBBBBB4B4BBBBBBBBBBBBB2B2B2B222222BBBBBBBBBBBB2B2B2BBBBBBBBBBBBBBBBB","BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB555555555858B5B5555555555555555555555858888888888888B4B4BBBBBBBBBBBBBBBB4BBBBBBBBBBBBBBBBBBBB222BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB","BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB5B5B5B5BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB","BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"];
 AtlasGlobe._LATITUDE=Float32Array.of(0,-90,45,-25,50,45,-18,0,5,-20,-65,90);
@@ -12744,6 +12808,13 @@ static tri_Mesh_D_D_D_D_D_D_D_D_D_I(m,x,y,z,xx,yy,zz,xxx,yyy,zzz,c){
 m.tri_F_F_F_F_F_F_F_F_F_I($f(x),$f(y),$f(z),$f(xx),$f(yy),$f(zz),$f(xxx),$f(yyy),$f(zzz),c);
 }
 static eye_Mesh_D_D_D_D(m,x,y,z,r){
+if(Mesh._fine){
+Specimens.ball_Mesh_D_D_D_D_D_D_I(m,x,y,(z-(r*0.25)),(r*1.62),(r*1.75),(r*0.72),16776694);
+Specimens.ball_Mesh_D_D_D_D_D_D_I(m,x,y,(z+(r*0.32)),(r*1.05),(r*1.15),(r*0.42),1778739);
+Specimens.ball_Mesh_D_D_D_D_D_D_I(m,(x-(r*0.32)),(y+(r*0.42)),(z+(r*0.66)),(r*0.36),(r*0.36),(r*0.18),16777215);
+Specimens.ball_Mesh_D_D_D_D_D_D_I(m,(x+(r*0.35)),(y-(r*0.4)),(z+(r*0.66)),(r*0.17),(r*0.17),(r*0.12),16777215);
+return;
+}
 Specimens.ball_Mesh_D_D_D_D_D_D_I(m,x,y,z,r,r,(r*0.6),1583926);
 Specimens.ball_Mesh_D_D_D_D_D_D_I(m,(x-(r*0.2)),(y+(r*0.25)),(z+(r*0.53)),(r*0.23),(r*0.23),(r*0.2),16775388);
 }
@@ -12785,9 +12856,15 @@ Specimens.ball_Mesh_D_D_D_D_D_D_I(m,(s*0.57),1.49,0.42,0.49,0.59,0.22,dark);
 Specimens.ball_Mesh_D_D_D_D_D_D_I(m,(s*0.65),1.46,0.56,0.31,0.43,0.09,12034982);
 }
 Specimens.ball_Mesh_D_D_D_D_D_D_I(m,0,1.47,0.65,0.53,0.58,0.45,gray);
+if(Mesh._fine){
+m.tube(18,gray,Float32Array.of(0,1.3799999952316284,0.9200000166893005,0.23999999463558197,0,1.059999942779541,1.059999942779541,0.1899999976158142,0.029999999329447746,0.7400000095367432,1.100000023841858,0.1550000011920929,0.15000000596046448,0.5299999713897705,1.1299999952316284,0.12999999523162842,0.3199999928474426,0.5,1.149999976158142,0.10999999940395355,0.41999998688697815,0.6299999952316284,1.159999966621399,0.10000000149011612));
+for(const s of Int32Array.of(-1,1))Specimens.ball_Mesh_D_D_D_D_D_D_I(m,(s*0.36),1.42,1,0.085,0.06,0.05,15967925);
+}
+else {
 Specimens.rod_Mesh_D_D_D_D_D_D_D_D_I(m,0,1.3,0.96,0,0.83,1.05,0.22,0.17,gray);
 Specimens.rod_Mesh_D_D_D_D_D_D_D_D_I(m,0,0.83,1.05,0.18,0.51,1.1,0.17,0.13,gray);
 Specimens.rod_Mesh_D_D_D_D_D_D_D_D_I(m,0.18,0.51,1.1,0.38,0.55,1.11,0.13,0.09,dark);
+}
 for(const s of Int32Array.of(-1,1)){
 Specimens.eye_Mesh_D_D_D_D(m,(s*0.29),1.63,0.98,0.061);
 Specimens.rod_Mesh_D_D_D_D_D_D_D_D_I(m,(s*0.3),1.07,0.95,(s*0.43),0.87,1.08,0.085,0.028,16770753);
@@ -12976,7 +13053,7 @@ Specimens.ball_Mesh_D_D_D_D_D_D_I(m,0,1.1,0,0.73,0.68,0.73,15519898);
 for(let i=0;(i<3);i++){
 let y=(0.96+(i*0.2));
 let rx=(0.71*Math.sqrt((1-((((y-1.1))*((y-1.1)))/((0.68*0.68))))));
-Specimens.ball_Mesh_D_D_D_D_D_D_I(m,0,y,0,(rx+0.02),0.054,(rx+0.02),(((i%2)===0)?13608570:15981739));
+Specimens.ball_Mesh_D_D_D_D_D_D_I(m,0,y,0,(rx+((Mesh._fine?0.012:0.02))),(Mesh._fine?0.1:0.054),(rx+((Mesh._fine?0.012:0.02))),(Mesh._fine?((((i%2)===0)?14255962:16773316)):(((i%2)===0)?13608570:15981739)));
 }
 for(let band=0;(band<3);band++){
 let r0=(0.91+(band*0.16));
@@ -16182,5 +16259,6 @@ WonderPark._TITLES=["A seed grows","From egg to butterfly","A chick hatches","Be
 WonderPark._LINES=[["A seed soaks up water. A root pushes down first.","A green shoot climbs up toward the light.","Leaves use sunlight to make food, and a flower opens."],["A caterpillar hatches from a tiny egg and eats leaves.","It grows, then rests inside a chrysalis.","Its body changes, and a butterfly comes out."],["The hen keeps her egg warm while a chick grows inside.","After about three weeks, the chick cracks the shell.","Out comes a fluffy chick!"],["A bee visits a flower to drink sweet nectar.","Yellow pollen sticks to its fuzzy body.","The next flower gets some pollen. Now it can make seeds."],["The Sun warms the water. Some rises as vapor you cannot see.","High up, the vapor cools into tiny drops that make a cloud.","The drops join, grow heavy and fall as rain."],["Grass makes its own food from sunlight.","A rabbit eats the grass to get energy.","A fox eats rabbits. The energy moves along the chain."],["Hot melted rock called magma gathers deep underground.","Gas helps push it up and out. Now it is called lava.","The lava cools and hardens into new rock."],["Earth is always turning, like a slow spinning top.","The side facing the Sun has day.","The side turned away is in shadow. There it is night."],["The Moon makes no light. Sunlight shines on it.","The Moon travels around Earth in about a month.","From Earth we see more or less of its sunny side."],["Sunlight looks white, but it is a mix of many colors.","A raindrop bends the light and spreads the colors apart.","Put the Sun behind you, look toward rain, and find a rainbow."],["Ice is water that is frozen solid.","Warm it up, and the ice melts into water you can pour.","Heat it more, and the water turns into vapor in the air."],["The Sun warms the ground, and the ground warms the air.","Warm air is lighter, so it rises.","Cooler air rushes in to take its place. That is wind!"],["Gears have teeth that fit together.","Turn one gear, and its neighbor turns the other way.","The small gear has fewer teeth, so it spins faster."],["A heavy load pushes its side of the seesaw down.","Slide the heavy load closer to the middle.","Now one small block can lift it. That is a lever!"],["A pulley is a wheel with a rope over it.","Pull the rope down, and the load goes up.","Two pulleys make it feel lighter, but you pull more rope."],["A magnet pulls on things made of iron, even without touching.","The iron nails jump up to the magnet.","The wood block and the apple stay put. They are not magnetic."],["A battery can push electricity around a loop of wire.","A gap stops the flow, so the bulb stays dark.","Close the gap, and the bulb lights up!"],["Wind pushes the long blades around.","The turning blades spin a generator.","The generator makes electricity that can light a home."],["Bread begins as wheat growing in a field.","The grains are ground into soft flour.","Flour, water and yeast make dough. The oven bakes it into bread."],["Cows eat grass and make milk.","The farmer collects the milk and keeps it cold.","Milk can become cheese, butter or yogurt."],["Will they float? Hold them over the water.","The apple floats. It is light for its size.","The stone sinks. It is heavy for its size."],["Red means stop. Cars wait at the line.","Green means go, when the way is clear.","Walkers cross when the cars have stopped. Hold a grown-up's hand."],["An empty glass bottle goes in the recycling bin.","A very hot furnace melts the glass until it glows.","The hot glass becomes a brand new bottle."],["Rain fills rivers and lakes.","A water plant cleans the water.","Pipes carry the clean water to your tap."],["Your heart is a strong muscle. It squeezes and relaxes, over and over.","Each squeeze pushes blood out through tubes called blood vessels.","Blood carries oxygen around your body, then comes back to your heart."],["Breathe in. A muscle under your lungs pulls down to make room.","Your lungs fill with air, and oxygen passes into your blood.","Breathe out. Your lungs get smaller as the air goes out."],["Your teeth chew food into small bits, and spit makes it soft.","Your stomach squeezes and mixes the food into a thick soup.","Your gut takes in what your body needs. The rest becomes poo."],["Your front teeth cut. Your wide back teeth crush and grind.","Germs on your teeth turn sugar into acid that can hurt them.","Brushing twice a day with fluoride toothpaste helps keep teeth strong."],["Bones hold you up. They meet at joints, like your elbow.","One muscle gets shorter and pulls, and your arm bends.","Another muscle pulls from the other side, and your arm straightens."],["Sound goes into your ear and makes your eardrum shake.","Tiny bones pass the shaking on to a curly part deep inside.","A nerve carries a signal to your brain, and you hear the sound."],["A bird's strong chest muscles pull its wings down.","The wings push the air, and the air pushes the bird up and forward.","The wings fold a little on the way up, ready to flap again."],["This fish takes water in through its mouth.","The water flows over its gills, and oxygen passes into its blood.","The water goes out again behind the fish's head."],["In the dark, this bat calls out in very high sounds.","The sound bounces off a moth and comes back as an echo.","The bat listens to the echo and swoops in to catch the moth."],["This octopus has tiny bags of color all over its skin.","Little muscles pull the bags wide, and the colors spread out.","Now the octopus looks like the rocks, so it is hard to see."],["This spider lets out a silk thread, and the wind carries it across.","It adds more threads that meet in the middle, like wheel spokes.","Then it lays a sticky spiral, and a flying insect gets stuck."],["This tadpole hatches from an egg and breathes in water with gills.","Back legs grow, then front legs. Lungs grow inside.","Its tail shrinks into its body. Now it is a little frog."]];
 WonderPark._ANGLE=Float32Array.of(-62,-37,(-12.5),12.5,37,62);
 });
+Mesh._fine = true;
 return {KidsToys,KidsWeb,PlayPark,BuildYard,WonderPark,PlayWorld,PlayModels,Learning,Stories,StoryStage,Comparison,SoundLab,OpticsLab,MakingSeasonTwo,BotanistLab,ShadowTheatre,PatternLoom,FossilDigLab,MicroscopeLab,Habitat,Laboratory,Mesh,Exhibit,LittleStage,LittleModels,Little,AtlasGlobe$Season,AtlasGlobe,LivingExhibits,WonderModels,Learning$Step,MotionLab,PlanetLab,LifeLab,MakerLab,TownLab,SpaceLab,MaterialsLab,PlanetCases,LifeCases,MakerCases,TownCases,SpaceCases,MaterialsCases,MotionCases,Learning$Trip,ReefStory,BeeStory,DayStory,MakeStory,SoundLab$AudioParams,SoundLab$SoundCaseStage,Inquiry,OpticsLab$OpticsCaseStage,PatternLoom$ValidationResult,Expeditions,PlaceModels,FieldModels,Specimens,LittlePlay$Phase,Little$Task,Little$Film,AtlasGlobe$Migration,AtlasGlobe$PortalPin,LivingModels,MotionPhysics,MakerCases$Chain,Expeditions$World,Expeditions$Stop,FilmModels,MotionPhysics$Arc};
 })();

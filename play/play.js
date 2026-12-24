@@ -6,7 +6,10 @@ const Play = (() => {
     const el = id => document.getElementById(id);
     const {PlayPark, WonderPark} = KidsCore;
     const TOYS = ["Rocket", "Dinosaur", "Elephant", "Piano", "Balloons", "Blocks", "Train", "Tree", "Robot", "Ducks", "Sun and Moon", "Carousel"];
-    const PLACES = [["park", "Play park", "play_park"], ["wonder", "How things work", "topics"], ["yard", "Build a town", "build_yard"]];
+    const PICTURES = ["rocket", "dinosaur", "elephant", "piano", "balloons", "blocks", "train", "tree", "robot", "ducks", "sunmoon", "carousel"];
+    const RINGS = [1, 6, 12, 18, 24, 33];  // the exhibit that stands for its ring
+    const PLACES = [["park", "Play park", "tab_play"], ["wonder", "How things work", "tab_exhibits"], ["yard", "Build a town", "tab_town"]];
+    const icon = name => `<img src="icons/${name}.webp" alt="" draggable="false">`;
     let view = null, place = "park", shown = false, near = -1, talk = () => {}, failed = "";
 
     function start(options) {
@@ -18,7 +21,7 @@ const Play = (() => {
         for (const [id, title, art] of PLACES) {
             const b = document.createElement("button");
             b.dataset.place = id;
-            b.innerHTML = `<img src="art/${art}.jpg" alt="" draggable="false"><span>${title}</span>`;
+            b.innerHTML = `${icon(art)}<span>${title}</span>`;
             b.onclick = () => open(id);
             el("playPlaces").append(b);
         }
@@ -39,12 +42,12 @@ const Play = (() => {
         el("play").style.setProperty("--bar", bar + "px");
     }
 
-    function chip(text, action, state) {
+    function chip(text, action, picture) {
         const b = document.createElement("button");
-        b.className = "toyChip";
-        b.textContent = text;
+        b.className = picture ? "toyChip" : "toyChip plain";
+        b.innerHTML = picture ? icon(picture) : "";
+        b.append(text);
         b.onclick = () => { Toys.wake(); action(b); };
-        if (state) b.classList.add(state);
         el("playList").append(b);
         return b;
     }
@@ -85,16 +88,15 @@ const Play = (() => {
         el("playList").replaceChildren(); el("playRings").replaceChildren();
         el("playRings").hidden = place !== "wonder";
         for (const b of el("playPlaces").children) b.setAttribute("aria-current", String(b.dataset.place === place));
-        if (place === "park") TOYS.forEach((name, i) => chip(name, () => pressToy(i)));
+        if (place === "park") TOYS.forEach((name, i) => chip(name, () => pressToy(i), "play_" + PICTURES[i]));
         else if (place === "wonder") {
-            const art = ["wonder_nature", "wonder_earth", "wonder_machines", "wonder_everyday", "wonder_body", "wonder_animals"];
             WonderPark._THEME_NAMES.forEach((name, i) => {
                 const b = document.createElement("button");
-                b.innerHTML = `<img src="art/${art[i]}.jpg" alt="" draggable="false"><span>${name}</span>`;
+                b.innerHTML = `${icon("how_" + RINGS[i])}<span>${name}</span>`;
                 b.onclick = () => { Toys.wake(); view.world.openTheme(i); near = -1; view.closer(1); view.face(0, level()); el("playBack").hidden = true; list(); };
                 el("playRings").append(b);
             });
-            WonderPark._TITLES.slice(view.world._theme * 6, view.world._theme * 6 + 6).forEach((name, i) => chip(name, () => pressExhibit(i)));
+            WonderPark._TITLES.slice(view.world._theme * 6, view.world._theme * 6 + 6).forEach((name, i) => chip(name, () => pressExhibit(i), "how_" + (view.world._theme * 6 + i)));
         } else {
             chip("More things", () => view.world.turnShelf());
             chip("Undo", () => view.world.undo());
