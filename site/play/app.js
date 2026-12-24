@@ -605,6 +605,11 @@ async function makeThumbnail(id) {
     }
 }
 async function fillCards(entries, token) {
+    // Ask for all painted pieces at once; the cards themselves are drawn one after the other.
+    if (typeof HOW !== "undefined") for (const [,id] of entries) {
+        const scene = HOW.scenes[id];
+        if (scene && !thumbnails.has(id)) for (const name of [scene[0], ...scene[5].filter(Boolean).map(p=>p[0])]) if (name!=="haze") cutImage(name);
+    }
     for (const [img,id] of entries) {
         if (token !== generation) return;
         const source = await makeThumbnail(id);
