@@ -98,7 +98,7 @@ The films and photos are real. [Everyone who made them](https://backymacky.githu
 
 | What | Result, 24 December 2026 |
 |---|---|
-| The browser shows what the headset shows | 3 million numbers of the toys and exhibits and 45 million of the other models compared with the app. Only two bits of confetti differ |
+| The browser runs the app's own code | Every toy, exhibit and model is compared with the app's Java, number by number. Only a few bits of confetti differ. The browser draws the shapes rounder than the Go can |
 | The browser version | Tried in Chrome, on a computer and at phone size. **Not yet tried** in Safari, Firefox or on a real phone or tablet |
 | The Install button | 14 checks against a pretend headset passed, such as a pulled cable and a full headset |
 | The Oculus Go version | Tested on one real headset. 10 of 10 starts worked, with 60 pictures per second in the play park, the building yard and all six exhibit rings |

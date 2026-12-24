@@ -371,11 +371,28 @@ class Renderer {
     }
 }
 
+/** The model alone, without the empty space around it, so that it fills its button. */
+function trimmed(canvas) {
+    const w = canvas.width, h = canvas.height, flat = document.createElement("canvas");
+    flat.width = w; flat.height = h;
+    const pen = flat.getContext("2d", {willReadFrequently: true});
+    pen.drawImage(canvas, 0, 0);
+    const alpha = pen.getImageData(0, 0, w, h).data;
+    let l = w, r = 0, t = h, b = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (alpha[(y * w + x) * 4 + 3] > 8) {
+        if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y;
+    }
+    if (r <= l || b <= t) return canvas.toDataURL();
+    const cut = document.createElement("canvas");
+    cut.width = r - l + 5; cut.height = b - t + 5;
+    cut.getContext("2d").drawImage(flat, l - 2, t - 2, cut.width, cut.height, 0, 0, cut.width, cut.height);
+    return cut.toDataURL();
+}
 async function makeThumbnail(id) {
     if (thumbnails.has(id)) return thumbnails.get(id);
     if (await cards.set(0,id)) {
         cards.draw(0);
-        const url = cards.el.toDataURL();
+        const url = trimmed(cards.el);
         thumbnails.set(id,url);
         return url;
     }
@@ -445,7 +462,7 @@ function applyLanguage() {
         stories: ["stories_3d", "Stories"],
         lab: ["experiments", "Lab"],
         guide: ["field_guide", "Field guide"],
-        films: ["films_3d", "3D & 360°"],
+        films: ["films_3d", "Films"],
     };
     for (const [navKey, [uiKey, fallback]] of Object.entries(navMap)) {
         const btn = document.querySelector(`[data-nav="${navKey}"]`);
@@ -605,7 +622,7 @@ function shelf(label,entries,selected,change,wide=false) {
             pic.alt="";
             pic.draggable=false;
             pic.src=entry.art;
-            b.classList.add("artCard");
+            b.classList.add(entry.art.startsWith("icons/") ? "iconCard" : "artCard");
             b.append(pic);
         } else if(entry.id) {
             const pic=document.createElement("img");
@@ -844,11 +861,12 @@ function describeLesson(act) {
     group.replaceChildren();
     topics.forEach(name=>{
         const b=button(group,name,()=>openLesson(data.lessons.findIndex(l=>l.group===name)));
+        addPicture(b, GROUP_ICONS[name]);
         b.setAttribute("aria-pressed",String(name===q.group));
     });
     const entries=data.lessons.filter(l=>l.group===q.group);
     const first=data.lessons.indexOf(entries[0]);
-    shelf(q.group,entries.map(l=>({id:l.card,title:l.title,theme:l.theme})),
+    shelf(q.group,entries.map(l=>({art:artUrl(MATERIAL_ART[l.id]||l.id),title:l.title,theme:l.theme})),
           lesson-first,i=>openLesson(first+i),true);
     $("prev").onclick=()=>openLesson(lesson-1);
     $("next").onclick=()=>openLesson(lesson+1);
@@ -1004,11 +1022,11 @@ function artFor(m) {
     }
     if (m === "guide") {
         const c = data.chapters[chapter];
-        return c ? worldArtName(c.pages[0].theme) : null;
+        return c ? chapterArt(c) : null;
     }
     if (m === "page") {
-        const e = currentPage();
-        return e ? worldArtName(e.theme) : null;
+        const c = data.chapters[chapter], e = currentPage();
+        return CHAPTER_ART[c.title] || (e ? worldArtName(e.theme) : null);
     }
     if (m === "end") {
         if (completed === "mixed") {
@@ -1033,6 +1051,19 @@ function worldArtName(theme) {
     const w = data.worlds[theme];
     return w ? "world_" + w.id : null;
 }
+const LAB_ICONS = ["gravity", "orbit", "friction", "triangle", "lever"];
+const CHAPTER_ART = { Oceans: "guide_oceans", Forests: "guide_forests", Deserts: "guide_deserts", Landmarks: "guide_landmarks" };
+function chapterArt(c) { return CHAPTER_ART[c.title] || worldArtName(c.pages[0].theme); }
+const GROUP_ICONS = { sound: "sound_string", optics: "optics_prism", making2: "making2_clay", botanist: "botanist_sunflower",
+    shadow: "shadow_north_wind", loom: "loom_beads", fossil: "fossil_cretaceous", microscope: "micro_paramecium", atlas: "tab_worlds",
+    Earth: "how_6", Life: "how_0", Machines: "how_12", Town: "tab_town", Space: "lab_orbit", Materials: "how_15", Motion: "how_13" };
+function addPicture(b, name) {
+    if (!name) return;
+    const pic = document.createElement("img");
+    pic.alt = ""; pic.draggable = false; pic.src = iconUrl(name);
+    b.prepend(pic);
+}
+function iconUrl(id) { return "icons/" + id + ".webp"; }
 function artUrl(id) { return id ? "art/" + id + ".jpg" : undefined; }
 function visibleLittleOptions(task) {
     const out = [];
@@ -1094,7 +1125,7 @@ function drawPage() {
     if (toys) {
         generation++; cancelDwell(); report(""); hideNotes(false);
         if (!film.paused) film.pause();
-        document.body.classList.remove("artBackdrop","finding","experiment","inquiry","runTogether","storyPlay","task","photo","watching","cinema","lessonTrip");
+        document.body.classList.remove("artBackdrop","finding","experiment","inquiry","studio","runTogether","storyPlay","task","photo","watching","cinema","lessonTrip");
         for (const id of ["story","shelf","viewTools","objects","watchControls","conditionLabels","stereo"]) $(id).hidden = true;
         for (const b of document.querySelectorAll("[data-nav]")) b.setAttribute("aria-current",String(b.dataset.nav==="play"));
         revealTab();
@@ -1116,6 +1147,7 @@ function drawPage() {
     document.body.classList.toggle("finding",mode==="find");
     document.body.classList.toggle("experiment",mode==="lab");
     document.body.classList.toggle("inquiry",mode==="learn");
+    document.body.classList.toggle("studio",mode==="studios");
     const sideBySide=mode==="learn" && together;
     document.body.classList.toggle("runTogether",sideBySide);
     $("conditionLabels").hidden=!sideBySide;
@@ -1269,7 +1301,7 @@ function drawPage() {
                 },false,"pause");
                 b.id="toggle";
             }
-            shelf("Choose an experiment",lessons.map(s=>({title:s.title,id:s.id,theme:7})),stop,i=>openLab(i),true);
+            shelf("Choose an experiment",lessons.map((s,i)=>({title:s.title,art:iconUrl("lab_"+LAB_ICONS[i]),theme:7})),stop,i=>openLab(i),true);
             break;
         }
         case "tour": {
@@ -1287,7 +1319,7 @@ function drawPage() {
                     "Explore "+c.pages.length+" subjects, from "+c.pages[0].title+" to "+c.pages[c.pages.length-1].title+".",null);
             act("Explore",()=>{page=detail=0;go("page")},true,"book");
             act("Mixed quiz",()=>startQuiz(true),false,"quiz");
-            shelf("Choose a chapter",data.chapters.map(item=>{const a=worldArtName(item.pages[0].theme);
+            shelf("Choose a chapter",data.chapters.map(item=>{const a=chapterArt(item);
                 return {title:item.title,theme:item.pages[0].theme,art:artUrl(a)};}),
                     chapter,i=>{chapter=i;page=detail=0;go("guide")});
             break;
@@ -1339,8 +1371,8 @@ function drawPage() {
                 movie=data.films.findIndex(f=>f.stereo!==video.stereo);go("films");
             },false,"arrow");
             if(data.hasPhotos) act("Visit places",()=>go("places"),false,"arrow");
-            shelf(video.stereo?"NASA   /   3D cinema":"SPACE & PLACES   /   360° FILMS",
-                  group.map(f=>({title:f.title,theme:2,id:"film_"+f.id})),
+            shelf(video.stereo?"3D films from NASA":"360° films",
+                  group.map(f=>({title:f.title,theme:2,art:iconUrl("film_"+f.id)})),
                   current,i=>{movie=data.films.indexOf(group[i]);go("films")},true);
             break;
         }
@@ -1351,7 +1383,7 @@ function drawPage() {
             act("Visit in 360°",()=>visit(place),true,"find");
             if(data.hasFilms) act("Films",()=>go("films"),false,"play");
             shelf("Choose a place",data.photos.map((v,i)=>({title:v.title.split(",")[0],
-                theme:[3,0,7,5,1][i],id:"photo_"+v.id})),place,i=>{place=i;go("places")},true);
+                theme:[3,0,7,5,1][i],art:iconUrl("photo_"+v.id)})),place,i=>{place=i;go("places")},true);
             break;
         }
         case "photo": {
@@ -1372,7 +1404,7 @@ function drawPage() {
         }
         case "little": {
             theme=5; id=data.little.ages[littleAge].model;
-            showText("START HERE   /   AGES 4–7","Little Learners",
+            showText("Start here   /   Ages 4–7","Little Learners",
                      "Choose an age. Look, think, then choose.",data.little.home);
             act("How things are made",()=>go("littleMake"),true,"book");
             if(data.hasLittleFilms) act("Watch",()=>go("littleFilms"),false,"play");
@@ -1383,7 +1415,7 @@ function drawPage() {
         case "littleTasks": {
             const tasks=littleTaskList(littleAge), age=data.little.ages[littleAge];
             theme=age.theme; id=tasks[littleTask].model;
-            showText("LITTLE LEARNERS   /   "+age.title,age.title,
+            showText("Little learners",age.title,
                      "Pick a picture. Listen, look, then choose.",age.intro);
             act("Start",()=>openLittleTask(littleAge,littleTask),true,"play");
             shelf("Choose a task",tasks.map(t=>({title:t.title,id:t.model,theme:t.theme})),
@@ -1429,7 +1461,7 @@ function drawPage() {
         }
         case "littleMake": {
             theme=5; id=data.little.making[0].icon;
-            showText("MAKE & GROW   /   5 THINGS","How things are made",
+            showText("Make and grow   /   5 things","How things are made",
                      "Watch how everyday things are made. Then answer a question.",data.little.makeVoice);
             shelf("Choose a thing",data.little.making.map(m=>({title:m.title,art:"art/make_"+m.id+".jpg",theme:m.theme})),
                   -1,i=>{
@@ -1445,7 +1477,7 @@ function drawPage() {
         case "littleFilms": {
             if(!data.hasLittleFilms) { go("little"); break; }
             theme=2; id=data.little.films[0].icon;
-            showText("LITTLE FILMS   /   5 FILMS","Watch how things are made",
+            showText("Little films   /   5 films","Watch how things are made",
                      "Short real films. Watch closely for the clue.",data.little.filmsVoice);
             shelf("Choose a film",data.little.films.map(f=>({title:f.title,id:f.icon,theme:2})),
                   -1,i=>{littleFilm=i;go("watch");},true);
@@ -1494,19 +1526,21 @@ function describeStudio(act, panel) {
     const w2 = data && data.wave2;
     const groupBar = $("lessonGroups");
     groupBar.replaceChildren();
+    const short = (key, name) => lang === "en" ? name : uiText(key, name);
     const labels = {
-        sound: uiText("sound_lab", "Sound & Music"),
-        optics: uiText("optics_lab", "Light & Optics"),
-        making2: lang === "en" ? "Crafts" : uiText("making_s2", "Crafts"),
-        botanist: uiText("botanist_lab", "Greenhouse"),
-        shadow: uiText("shadow_theatre", "Shadows"),
-        loom: uiText("pattern_loom", "Loom"),
-        fossil: uiText("fossil_dig", "Fossils"),
-        microscope: uiText("microscope_lab", "Microscope"),
-        atlas: uiText("living_atlas", "Living Atlas"),
+        sound: short("sound_lab", "Sound"),
+        optics: short("optics_lab", "Light"),
+        making2: short("making_s2", "Crafts"),
+        botanist: short("botanist_lab", "Plants"),
+        shadow: short("shadow_theatre", "Shadows"),
+        loom: short("pattern_loom", "Beads"),
+        fossil: short("fossil_dig", "Fossils"),
+        microscope: short("microscope_lab", "Tiny things"),
+        atlas: short("living_atlas", "Seasons"),
     };
     STUDIO_GROUPS.forEach(g => {
         const b = button(groupBar, labels[g], () => openStudio(g, 0));
+        addPicture(b, GROUP_ICONS[g]);
         b.setAttribute("aria-pressed", String(g === studioGroup));
     });
     if (!w2) {
@@ -1531,12 +1565,11 @@ function describeStudio(act, panel) {
         const q = items[studioIndex];
         const modelIdx = studioCase ? 2 : studioVariant;
         const modelId = q.models[modelIdx];
-        showText("SOUND & MUSIC LAB   /   " + fraction(studioIndex, items.length), q.title,
+        showText("Sound and music", q.title,
             studioCase ? q.explanation : q.observations[studioVariant], null, "sound_lab");
         panel.hidden = false;
         const baseHz = q.freqHz[studioVariant] || 220;
-        const playedHz = q.id === "string" || q.id === "tension" ? baseHz * soundHarmonic : baseHz;
-        addMeta("HARMONIC n=" + soundHarmonic + " · " + q.readings[studioVariant] + " · " + Math.round(playedHz) + " Hz");
+        if (q.id === "string" || q.id === "tension") addMeta("How many bumps? More bumps sing higher.");
         addReadout(studioCase ? q.notice : q.why);
         if (q.id === "string" || q.id === "tension") {
             const row = document.createElement("div");
@@ -1544,7 +1577,7 @@ function describeStudio(act, panel) {
             for (let n = 1; n <= 4; n++) {
                 const chip = document.createElement("button");
                 chip.className = "chip";
-                chip.textContent = "n=" + n;
+                chip.textContent = n; chip.setAttribute("aria-label", n + (n === 1 ? " bump" : " bumps"));
                 chip.setAttribute("aria-pressed", String(n === soundHarmonic));
                 chip.onclick = () => { soundHarmonic = n; playSynthTone(baseHz * n, 0.45); drawPage(); };
                 row.append(chip);
@@ -1554,7 +1587,7 @@ function describeStudio(act, panel) {
         act(q.options[0], () => { studioCase = false; studioVariant = 0; studioTime = 0; playSynthTone(q.freqHz[0] || 220); drawPage(); }, !studioCase && studioVariant === 0);
         act(q.options[1], () => { studioCase = false; studioVariant = 1; studioTime = 0; playSynthTone(q.freqHz[1] || 440); drawPage(); }, !studioCase && studioVariant === 1);
         act("Real-life case", () => { studioCase = !studioCase; studioTime = 0; drawPage(); }, studioCase);
-        shelf("Sound & Music Lab", items.map(t => ({ id: t.card, title: t.title, theme: t.theme })), studioIndex, i => openStudio("sound", i), true);
+        shelf("Sound & Music Lab", items.map(t => ({ art: iconUrl("sound_" + t.id), title: t.title, theme: t.theme })), studioIndex, i => openStudio("sound", i), true);
         return { theme: modelId, id: modelId };
     }
     if (studioGroup === "optics") {
@@ -1563,10 +1596,9 @@ function describeStudio(act, panel) {
         const q = items[studioIndex];
         const modelIdx = studioCase ? 2 : studioVariant;
         const modelId = q.models[modelIdx];
-        showText("LIGHT & OPTICS LAB   /   " + fraction(studioIndex, items.length), q.title,
+        showText("Light", q.title,
             studioCase ? q.explanation : q.observations[studioVariant], null, "optics_lab");
         panel.hidden = false;
-        addMeta(q.readings[studioVariant] + " · Incident " + opticsAngleDeg + "°");
         addReadout(studioCase ? q.notice : q.why);
         const strip = document.createElement("div");
         strip.className = "studioRow";
@@ -1576,14 +1608,14 @@ function describeStudio(act, panel) {
             chip.style.background = band.rgb;
             chip.style.color = "#081422";
             chip.style.borderColor = "transparent";
-            chip.textContent = band.name + " " + Math.round(band.nm) + "nm";
+            chip.textContent = band.name;
             strip.append(chip);
         });
         panel.append(strip);
         act(q.options[0], () => { studioCase = false; studioVariant = 0; studioTime = 0; drawPage(); }, !studioCase && studioVariant === 0);
         act(q.options[1], () => { studioCase = false; studioVariant = 1; studioTime = 0; drawPage(); }, !studioCase && studioVariant === 1);
         act("Real-life case", () => { studioCase = !studioCase; studioTime = 0; drawPage(); }, studioCase);
-        shelf("Light & Optics Lab", items.map(t => ({ id: t.card, title: t.title, theme: t.theme })), studioIndex, i => openStudio("optics", i), true);
+        shelf("Light & Optics Lab", items.map(t => ({ art: iconUrl("optics_" + t.id), title: t.title, theme: t.theme })), studioIndex, i => openStudio("optics", i), true);
         return { theme: modelId, id: modelId };
     }
     if (studioGroup === "making2") {
@@ -1591,14 +1623,23 @@ function describeStudio(act, panel) {
         studioIndex = wrap(studioIndex, items.length);
         const s = items[studioIndex];
         const b = Math.min(3, Math.floor(studioTime / s.beatSeconds));
-        showText("SEASON II CRAFT   /   Beat " + (b + 1) + " of 4", s.title, s.lines[b], null, "making_s2");
+        showText("How it is made   /   Step " + (b + 1) + " of 4", s.title, s.lines[b], null, "making_s2");
         panel.hidden = false;
-        addMeta("STEPS: " + s.stepOrder.join(" → "));
-        addReadout(studioCase ? ("Answer: " + s.answer) : ("Question: " + s.question));
-        act("Prev beat", () => { studioTime = Math.max(0, (b - 1) * s.beatSeconds); drawPage(); }, false, "left");
-        act("Next beat", () => { studioTime = Math.min(39.9, (b + 1) * s.beatSeconds); drawPage(); }, true, "right");
-        act(studioCase ? "Hide answer" : "Check question", () => { studioCase = !studioCase; drawPage(); });
-        shelf("How Things Are Made — Season II", items.map(m => ({ id: m.icon, title: m.shortTitle, theme: m.theme })), studioIndex, i => openStudio("making2", i), true);
+        const steps = document.createElement("div");
+        steps.className = "studioRow";
+        s.stepOrder.forEach((text, i) => {
+            const chip = document.createElement("button");
+            chip.className = "chip"; chip.textContent = (i + 1) + ". " + text;
+            chip.setAttribute("aria-pressed", String(i === b));
+            chip.onclick = () => { studioTime = i * s.beatSeconds; drawPage(); };
+            steps.append(chip);
+        });
+        panel.append(steps);
+        if (studioCase) { addMeta(s.question); addReadout(s.answer); }
+        act("Back", () => { studioTime = Math.max(0, (b - 1) * s.beatSeconds); drawPage(); }, false, "left");
+        act("Next step", () => { studioTime = Math.min(39.9, (b + 1) * s.beatSeconds); drawPage(); }, true, "right");
+        act(studioCase ? "Hide the question" : "A question", () => { studioCase = !studioCase; drawPage(); });
+        shelf("How Things Are Made — Season II", items.map(m => ({ art: iconUrl("making2_" + m.id), title: m.shortTitle, theme: m.theme })), studioIndex, i => openStudio("making2", i), true);
         return { theme: s.model, id: s.model };
     }
     if (studioGroup === "botanist") {
@@ -1607,9 +1648,9 @@ function describeStudio(act, panel) {
         const sp = items[studioIndex];
         const stageIdx = Math.min(sp.stages.length - 1, Math.floor((botanistDay / 30) * sp.stages.length));
         studioTime = (botanistDay / 30) * (data.models[sp.model].duration || 10);
-        showText("BOTANIST GREENHOUSE   /   Day " + botanistDay + " of 30", sp.name, sp.observation, null, "botanist_lab");
+        showText("Greenhouse   /   Day " + botanistDay, sp.name, sp.observation, null, "botanist_lab");
         panel.hidden = false;
-        addMeta("STAGE: " + sp.stages[stageIdx] + " · SEASON: " + sp.seasons[botanistSeason]);
+        addMeta(sp.stages[stageIdx] + ", " + sp.seasons[botanistSeason].toLowerCase());
         const sliderRow = document.createElement("label");
         sliderRow.className = "studioSlider";
         sliderRow.textContent = "Day " + botanistDay;
@@ -1630,25 +1671,22 @@ function describeStudio(act, panel) {
         panel.append(seasonRow);
         act("Water (+3 days)", () => { botanistDay = Math.min(30, botanistDay + 3); drawPage(); }, true);
         act("Day 0 (Seed)", () => { botanistDay = 0; drawPage(); });
-        shelf("Greenhouse species", items.map(b => ({ id: b.card, title: b.name, theme: 5 })), studioIndex, i => openStudio("botanist", i), true);
+        shelf("Greenhouse species", items.map(b => ({ art: iconUrl("botanist_" + b.id), title: b.name, theme: 5 })), studioIndex, i => openStudio("botanist", i), true);
         return { theme: sp.model, id: sp.model };
     }
     if (studioGroup === "shadow") {
         const items = w2.shadow;
         studioIndex = wrap(studioIndex, items.length);
         const tale = items[studioIndex];
-        const mag = (tale.screenFromLamp / shadowLightDist).toFixed(2);
         studioTime = shadowBeat * 4 + 1;
-        showText("SHADOW THEATRE   /   Beat " + (shadowBeat + 1) + " of 4", tale.title, tale.lines[shadowBeat], null, "shadow_theatre");
+        showText("Shadow theatre   /   Part " + (shadowBeat + 1) + " of 4", tale.title, tale.lines[shadowBeat], null, "shadow_theatre");
         panel.hidden = false;
-        addMeta("LAMP " + shadowLightDist.toFixed(2) + " m · SHADOW SCALE " + mag + "x");
-        addReadout("Ask the child: " + tale.prompts[shadowBeat]);
+        addMeta("Talk about it");
+        addReadout(tale.prompts[shadowBeat]);
         const cueRow = document.createElement("div");
         cueRow.className = "studioRow";
-        [["Prev beat", () => { shadowBeat = Math.max(0, shadowBeat - 1); }],
-         ["Next beat", () => { shadowBeat = Math.min(3, shadowBeat + 1); }],
-         ["Closer lamp (bigger)", () => { shadowLightDist = Math.max(0.35, +(shadowLightDist - 0.1).toFixed(2)); }],
-         ["Farther lamp", () => { shadowLightDist = Math.min(1.05, +(shadowLightDist + 0.1).toFixed(2)); }]
+        [["Bigger shadow", () => { shadowLightDist = Math.max(0.35, +(shadowLightDist - 0.1).toFixed(2)); }],
+         ["Smaller shadow", () => { shadowLightDist = Math.min(1.05, +(shadowLightDist + 0.1).toFixed(2)); }]
         ].forEach(([lbl, fn]) => {
             const c = document.createElement("button");
             c.className = "chip"; c.textContent = lbl;
@@ -1656,9 +1694,9 @@ function describeStudio(act, panel) {
             cueRow.append(c);
         });
         panel.append(cueRow);
-        act("Next beat", () => { shadowBeat = (shadowBeat + 1) % 4; drawPage(); }, true, "right");
+        act("Next part", () => { shadowBeat = (shadowBeat + 1) % 4; drawPage(); }, true, "right");
         act("Reset", () => { shadowBeat = 0; shadowLightDist = tale.defaultLightDist; drawPage(); }, false, "replay");
-        shelf("Shadow-Puppet folk tales", items.map(t => ({ id: t.card, title: t.title, theme: 3 })), studioIndex, i => openStudio("shadow", i), true);
+        shelf("Shadow-Puppet folk tales", items.map(t => ({ art: iconUrl("shadow_" + t.id), title: t.title, theme: 3 })), studioIndex, i => openStudio("shadow", i), true);
         return { theme: tale.model, id: tale.model };
     }
     if (studioGroup === "loom") {
@@ -1667,10 +1705,10 @@ function describeStudio(act, panel) {
         const m = modes[studioIndex];
         const unit = m.targetUnit;
         const matches = loomRow.every((val, idx) => val === unit[idx % unit.length]);
-        showText("RHYTHM & PATTERN LOOM   /   " + m.name, m.name + " weaving pattern",
-            "Tap any bead to change its color and timbre, then listen to the pentatonic rhythm.", null, "pattern_loom");
+        showText("Bead patterns", m.name + " pattern",
+            "Tap a bead to change its color. Then play your pattern as a tune.", null, "pattern_loom");
         panel.hidden = false;
-        addMeta(matches ? ("CLEAN " + m.name + " REPEAT!") : ("TAP BEADS TO MATCH " + m.name));
+        addMeta(matches ? "You made the pattern!" : "Can you make " + m.name + " repeat?");
         const grid = document.createElement("div");
         grid.className = "loomSlots";
         loomRow.forEach((colorIdx, slot) => {
@@ -1678,7 +1716,7 @@ function describeStudio(act, panel) {
             const btn = document.createElement("button");
             btn.className = "loomBead";
             btn.style.background = b.rgb;
-            btn.textContent = b.note;
+            btn.setAttribute("aria-label", b.name);
             btn.title = b.name + " · " + b.timbre;
             btn.onclick = () => {
                 loomRow[slot] = (loomRow[slot] + 1) % beads.length;
@@ -1688,24 +1726,24 @@ function describeStudio(act, panel) {
             grid.append(btn);
         });
         panel.append(grid);
-        act("Play melody", () => {
+        act("Play the tune", () => {
             loomRow.forEach((cIdx, sIdx) => setTimeout(() => playSynthTone(beads[cIdx % beads.length].hz, 0.26), sIdx * 240));
         }, true, "play");
-        act("Fill " + m.name + " hint", () => {
+        act("Show me", () => {
             loomRow = Array.from({ length: w2.loom.slots }, (_, idx) => unit[idx % unit.length]);
             drawPage();
         });
-        shelf("Pattern rules", modes.map(item => ({ id: item.card, title: item.name, theme: 5 })), studioIndex, i => openStudio("loom", i), true);
+        shelf("Pattern rules", modes.map(item => ({ art: iconUrl("loom_beads"), title: item.name, theme: 5 })), studioIndex, i => openStudio("loom", i), true);
         return { theme: m.model, id: m.model };
     }
     if (studioGroup === "fossil") {
         const strata = w2.fossil.strata;
         studioIndex = wrap(studioIndex, strata.length);
         const st = strata[studioIndex];
-        showText("DEEP TIME FOSSIL DIG   /   " + st.name + " (" + st.mya + " Ma)", st.fossilName, st.prompt, null, "fossil_dig");
+        showText("Fossil dig   /   " + (st.mya < 1 ? "Less than a million" : Math.round(st.mya) + " million") + " years old", st.fossilName, st.prompt, null, "fossil_dig");
         panel.hidden = false;
         const dugCount = fossilDug.filter(Boolean).length;
-        addMeta("EXCAVATED " + dugCount + " OF " + strata.length + " STRATA");
+        addMeta("You found " + dugCount + " of " + strata.length);
         const grid = document.createElement("div");
         grid.className = "strataGrid";
         strata.forEach((layer, idx) => {
@@ -1716,25 +1754,24 @@ function describeStudio(act, panel) {
             grid.append(btn);
         });
         panel.append(grid);
-        act(fossilDug[studioIndex] ? "Inspect cliff" : "Brush dust away", () => {
+        act(studioCase ? "Back to the cliff" : fossilDug[studioIndex] ? "Look at it" : "Brush the dust away", () => {
             fossilDug[studioIndex] = true;
             studioCase = !studioCase;
             drawPage();
         }, true);
-        shelf("Geological strata", strata.map(s => ({ id: s.pedestal, title: s.name + " · " + s.fossilName, theme: 3 })), studioIndex, i => openStudio("fossil", i), true);
+        shelf("Geological strata", strata.map(s => ({ art: iconUrl("fossil_" + s.id), title: s.fossilName, theme: 3 })), studioIndex, i => openStudio("fossil", i), true);
         return { theme: studioCase ? 3 : w2.fossil.model, id: studioCase ? st.pedestal : w2.fossil.model };
     }
     if (studioGroup === "microscope") {
         const specs = w2.microscope.specimens;
         studioIndex = wrap(studioIndex, specs.length);
         const sp = specs[studioIndex];
-        showText("POWERS OF TEN   /   " + sp.scaleLabel, sp.name, sp.homePrompt, null, "microscope_lab");
+        showText("Under the microscope   /   " + sp.scaleLabel + " wide", sp.name, sp.homePrompt, null, "microscope_lab");
         panel.hidden = false;
-        const logVal = w2.microscope.maxLog10 + (w2.microscope.minLog10 - w2.microscope.maxLog10) * microSlider;
-        addMeta("SCALE 10^" + logVal.toFixed(1) + " m · " + sp.scaleLabel);
+        addMeta("Slide to look closer and closer");
         const sliderRow = document.createElement("label");
         sliderRow.className = "studioSlider";
-        sliderRow.textContent = "1 m → 10 nm";
+        sliderRow.textContent = "Closer";
         const input = document.createElement("input");
         input.type = "range"; input.min = "0"; input.max = "1"; input.step = "0.01"; input.value = microSlider.toFixed(2);
         input.oninput = () => {
@@ -1750,7 +1787,7 @@ function describeStudio(act, panel) {
         };
         sliderRow.append(input);
         panel.append(sliderRow);
-        shelf("Microscope specimens", specs.map(s => ({ id: s.card, title: s.name + " (" + s.scaleLabel + ")", theme: 7 })), studioIndex, i => {
+        shelf("Microscope specimens", specs.map(s => ({ art: iconUrl("micro_" + s.id), title: s.name, theme: 7 })), studioIndex, i => {
             studioIndex = i;
             microSlider = (specs[i].log10 - w2.microscope.maxLog10) / (w2.microscope.minLog10 - w2.microscope.maxLog10);
             drawPage();
@@ -1761,10 +1798,10 @@ function describeStudio(act, panel) {
     const seasons = w2.atlas.seasons;
     studioIndex = wrap(studioIndex, seasons.length);
     const season = seasons[studioIndex];
-    showText("LIVING PAPER-CUT ATLAS   /   " + season.label, season.label + " Earth",
-        "Watch seasonal snowlines, great-circle migrations, and jump directly to 360° field-trip pins.", null, "living_atlas");
+    showText("The living globe", season.label + " on Earth",
+        "See where the snow lies and how far animals travel. Then visit a real place.", null, "living_atlas");
     panel.hidden = false;
-    addMeta("SOLAR DECLINATION " + season.declinationDeg + "° · SNOWLINES " + season.northSnowLat + "°N / " + Math.abs(season.southSnowLat) + "°S");
+    addMeta("Long journeys");
     const migRow = document.createElement("div");
     migRow.className = "studioRow";
     w2.atlas.migrations.forEach(m => {
@@ -1776,18 +1813,19 @@ function describeStudio(act, panel) {
     });
     panel.append(migRow);
     if (data.hasPhotos) {
+        addMeta("Real places, all around you");
         const portalRow = document.createElement("div");
         portalRow.className = "studioRow";
         w2.atlas.portals.forEach(pin => {
             const pbtn = document.createElement("button");
             pbtn.className = "chip";
-            pbtn.textContent = "360° " + pin.label.split(",")[0];
+            pbtn.textContent = pin.label.split(",")[0];
             pbtn.onclick = () => visit(pin.photoStopIndex);
             portalRow.append(pbtn);
         });
         panel.append(portalRow);
     }
-    shelf("Seasons", seasons.map(s => ({ id: s.model, title: s.label, theme: 6 })), studioIndex, i => openStudio("atlas", i), true);
+    shelf("Seasons", seasons.map(s => ({ art: iconUrl("atlas_" + s.id), title: s.label, theme: 6 })), studioIndex, i => openStudio("atlas", i), true);
     return { theme: 6, id: season.model };
 }
 
@@ -2053,7 +2091,7 @@ async function start() {
     data=await fetch("data/worlds.json").then(r=>r.json());
     renderer=new Renderer(canvas);
     const small=document.createElement("canvas");
-    small.width=230; small.height=142;
+    small.width=460; small.height=284;
     cards=new Renderer(small,true);
     hookControls();
     applyLanguage();
