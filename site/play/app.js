@@ -173,72 +173,73 @@ function program(gl, vs, fs, uniforms) {
     return bindings;
 }
 
-// "How it works" shows painted cut-outs, like a pop-up book: how.js says which picture stands for each scene and
-// each moving piece. They move exactly as the headset's models do, and the hidden model still says what is in front.
-const cutVertex = `
-attribute vec3 p, rgb;
-uniform vec4 model, camera, projection, box, spin;
-uniform vec3 at;
+// Painted models: how.js says which painting belongs to each scene and each moving piece. The painting was made over a
+// front view of the model, so it is projected back onto the real 3D shape. What the painting does not show (sides,
+// backs, things behind a post) gets a patch of the same material, taken from the painting itself.
+const paintVertex = `
+attribute vec3 p, view;
+attribute vec4 patchAt;
+attribute vec4 more;
+attribute vec3 mean;
+uniform vec4 model, camera, projection, box;
 uniform mat4 part;
-uniform vec2 tilt, offset, depths;
-uniform float skin, zoom;
-varying vec2 uv;
-varying float light;
-vec4 seen(vec3 a){
-    a*=model.x;
-    a.yz=mat2(tilt.x,tilt.y,-tilt.y,tilt.x)*a.yz;
+uniform vec2 tilt, offset, lean;
+uniform float flat2, zoom;
+varying vec3 seenAt;
+varying vec4 swatch;
+varying vec4 extra;
+varying vec3 middle;
+void main(){
+    vec3 a;
+    if(flat2>.5) a=vec3(mix(box.xy,box.zw,p.xy),0.)*model.x;
+    else {
+        a=(part*vec4(p,1.)).xyz*model.x;
+        a.yz=mat2(tilt.x,tilt.y,-tilt.y,tilt.x)*a.yz;
+    }
     a.xz=mat2(model.y,-model.z,model.z,model.y)*a.xz;
+    a.yz=mat2(lean.x,lean.y,-lean.y,lean.x)*a.yz;
     a+=vec3(0.,model.w,projection.w);
-    a.xz=mat2(camera.x,-camera.y,camera.y,camera.x)*a.xz;
-    a.yz=mat2(camera.z,-camera.w,camera.w,camera.z)*a.yz;
     a.x-=projection.z;
     float depth=-a.z;
-    return vec4(a.xy*projection.xy*zoom+depth*offset,depth*1.00308-.20031,depth);
-}
-void main(){
-    light=-1.;
-    if(skin>.5){
-        uv=(p.xy-box.xy)/(box.zw-box.xy);
-        light=dot(rgb,vec3(.4))/.86;
-        uv=(uv-.5)*.93+.5;
-        gl_Position=seen((part*vec4(p,1.)).xyz);
-        return;
-    }
-    uv=p.xy;
-    vec3 flat3=vec3(mix(box.xy,box.zw,p.xy),depths.x);
-    vec3 a=spin.w>.5 ? at+vec3(mat2(spin.x,spin.y,-spin.y,spin.x)*flat3.xy,flat3.z) : (part*vec4(flat3,1.)).xyz;
-    vec4 where=seen(a);
-    if(spin.w>1.5) {
-        // A scene stands upright before the eye, whatever its tilt.
-        vec3 b=vec3(flat3.xy*model.x,0.);
-        b.xz=mat2(model.y,-model.z,model.z,model.y)*b.xz;
-        b+=vec3(0.,model.w,projection.w);
-        b.xz=mat2(camera.x,-camera.y,camera.y,camera.x)*b.xz;
-        b.yz=mat2(camera.z,-camera.w,camera.w,camera.z)*b.yz;
-        b.x-=projection.z;
-        where=vec4(b.xy*projection.xy*zoom-b.z*offset,-b.z*1.00308-.20031,-b.z);
-    } else {
-        // Round things reach towards the eye: judge them by their front.
-        vec4 front=seen(a+vec3(0.,0.,depths.y));
-        where.z=front.z/front.w*where.w;
-    }
-    gl_Position=where;
+    gl_Position=vec4(a.xy*projection.xy*zoom+depth*offset,depth*1.00308-.20031,depth);
+    seenAt=flat2>.5?vec3(p.xy,1.):view; swatch=patchAt; extra=more; middle=mean;
 }`;
-const cutFragment = `
-precision mediump float;
-varying vec2 uv;
-varying float light;
-uniform sampler2D art;
-uniform float clear;
+const paintFragment = `
+precision highp float;
+varying vec3 seenAt;
+varying vec4 swatch;
+varying vec4 extra;
+varying vec3 middle;
+uniform sampler2D art, front;
+uniform float clear, flat2, lit, hidden;
+uniform vec2 range;
+vec4 at(vec2 uv){ return texture2D(art,vec2(uv.x,1.-uv.y)); }
 void main(){
-    vec4 c=texture2D(art,vec2(uv.x,1.-uv.y));
-    if(c.a<.02) discard;
-    gl_FragColor=light<0. ? c*clear : vec4(min(c.rgb*light/c.a,1.),1.);
+    vec2 uv=seenAt.xy/seenAt.z;
+    vec4 c=at(uv);
+    if(flat2>.5){ gl_FragColor=c*clear; return; }
+    float shown=smoothstep(.04,.3,extra.w)*step(.6,c.a);
+    if(hidden>.5){
+        vec4 d=texture2D(front,uv);
+        float nearest=range.x+(d.r+d.g/255.)*range.y;
+        float slack=.04+.012/max(extra.w,.05); shown*=1.-smoothstep(slack,slack*1.6,seenAt.z-nearest);
+    }
+    vec2 wave=abs(fract(extra.xy*.5)*2.-1.)*2.-1.;
+    vec2 spot=swatch.xy+swatch.zw*wave;
+    // Only the grain of the material; its colour is even, or the patch would show as stripes.
+    vec4 m=at(spot), soft=texture2D(art,vec2(spot.x,1.-spot.y),2.);
+    vec3 other=middle*extra.z+(m.rgb-soft.rgb)*.6*smoothstep(.012,.045,swatch.z), painted=c.rgb/max(c.a,.05);
+    if(lit>.5) { painted*=extra.z; other=painted; }
+    vec3 rgb=min(mix(other,painted,shown),1.);
+    gl_FragColor=vec4(rgb,1.)*clear;
 }`;
 // Water comes last and lets the things in it shine through.
-const WATER = new Map([["sea",.72],["tank",.4],["lock0",.85],["lock1",.85]]);
-const cutImages = new Map();
-/** The pictures of one lesson scene, or null as long as one of them is not there. */
+const WATER = new Map([["sea",.72],["tank",.45],["lock0",.85],["lock1",.85]]);
+// These float, swim or fly: no shadow under them.
+const ROUND = new Set(["moon","mars","sun","saturn"]);      // the far side looks like the near side
+const AFLOAT = new Set("saturn sun earth moon mars continents oceans africa asia americas turtle clownfish reef_shark sloth story_reef story_bee story_day".split(" "));
+const cutImages = new Map(), painted = new Map();
+/** One painting, or null when it cannot be loaded. */
 function cutImage(name) {
     if (!cutImages.has(name)) {
         const img = new Image();
@@ -246,6 +247,127 @@ function cutImage(name) {
         cutImages.set(name, img.decode().then(() => img, () => { cutImages.delete(name); return null; }));
     }
     return cutImages.get(name);
+}
+/**
+ * Prepare a model for its painting. toView gives the place of a point in the view that was painted: across, up (both
+ * 0 to 1 after division by the third number) and distance; facing is towards the third axis of `turn`.
+ * Seventeen numbers for each corner: point, view, patch middle and size, place in the patch, light, how much it faces
+ * us, colour of the material.
+ */
+function paintedMesh(key, mesh, image, toView, normalView, own) {
+    if (painted.has(key)) { const hit = painted.get(key); painted.delete(key); painted.set(key,hit); return hit; }
+    const N = own ? 224 : 112, n = mesh.length/6, view = new Float32Array(n*3);
+    let near = 1e9, far = -1e9;
+    for (let i=0;i<n;i++) {
+        const v = toView(mesh[i*6],mesh[i*6+1],mesh[i*6+2]);
+        view.set(v,i*3);
+        if (v[2]<near) near=v[2]; if (v[2]>far) far=v[2];
+    }
+    // What the painter saw: the nearest triangle in every small square of the view.
+    const depth = new Float32Array(N*N).fill(1e9), who = new Int32Array(N*N).fill(-1), A=[0,0,0], B=[0,0,0], C=[0,0,0];
+    for (let t=0;t<n;t+=3) {
+        const o=t*3, w0=own?view[o+2]:1, w1=own?view[o+5]:1, w2=own?view[o+8]:1;
+        A[0]=view[o]/w0*N; A[1]=view[o+1]/w0*N; A[2]=view[o+2]; B[0]=view[o+3]/w1*N; B[1]=view[o+4]/w1*N; B[2]=view[o+5]; C[0]=view[o+6]/w2*N; C[1]=view[o+7]/w2*N; C[2]=view[o+8];
+        const area=(B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1]);
+        if (Math.abs(area)<1e-6) continue;
+        const x0=Math.max(0,Math.floor(Math.min(A[0],B[0],C[0])-.5)), x1=Math.min(N-1,Math.ceil(Math.max(A[0],B[0],C[0]))),
+              y0=Math.max(0,Math.floor(Math.min(A[1],B[1],C[1])-.5)), y1=Math.min(N-1,Math.ceil(Math.max(A[1],B[1],C[1])));
+        for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++) {
+            const X=x+.5,Y=y+.5, b=((X-A[0])*(C[1]-A[1])-(C[0]-A[0])*(Y-A[1]))/area, c=((B[0]-A[0])*(Y-A[1])-(X-A[0])*(B[1]-A[1]))/area;
+            if (b<-.001||c<-.001||b+c>1.001) continue;
+            const d=A[2]+(B[2]-A[2])*b+(C[2]-A[2])*c;
+            if (d<depth[y*N+x]) { depth[y*N+x]=d; who[y*N+x]=t; }
+        }
+    }
+    // The materials of the plain model: triangles of about one colour.
+    const colour = t => { const o=t*6; let r=mesh[o+3],g=mesh[o+4],b=mesh[o+5]; const sum=r+g+b+.02; return [r/sum,g/sum,sum/3]; };
+    const kind = t => { const c=colour(t); return (Math.round(c[0]*18)*64+Math.round(c[1]*18))*16+Math.round(c[2]*7); };
+    const pen = document.createElement("canvas"); pen.width=pen.height=N;
+    const ink = pen.getContext("2d",{willReadFrequently:true}); ink.drawImage(image,0,0,N,N);
+    const seen = ink.getImageData(0,0,N,N).data;
+    const label = new Int32Array(N*N);
+    for (let i=0;i<N*N;i++) { const y=N-1-(i/N|0); label[i] = who[i]<0 || seen[(y*N+i%N)*4+3]<250 ? -1 : kind(who[i]); }
+    const room = new Uint16Array(N*N);
+    for (let y=1;y<N-1;y++) for (let x=1;x<N-1;x++) { const i=y*N+x, l=label[i];
+        if (l>=0 && label[i-1]===l && label[i-N]===l && label[i-N-1]===l && label[i-N+1]===l) room[i]=Math.min(room[i-1],room[i-N],room[i-N-1],room[i-N+1])+1; }
+    for (let y=N-2;y>0;y--) for (let x=N-2;x>0;x--) { const i=y*N+x, l=label[i];
+        if (!room[i]) continue;
+        room[i] = label[i+1]===l&&label[i+N]===l&&label[i+N+1]===l&&label[i+N-1]===l ? Math.min(room[i],Math.min(room[i+1],room[i+N],room[i+N+1],room[i+N-1])+1) : 1; }
+    const swatches = new Map();
+    for (let i=0;i<N*N;i++) if (label[i]>=0) {
+        let m = swatches.get(label[i]); const c = colour(who[i]);
+        if (!m) swatches.set(label[i], m={room:-1,at:0,light:0,n:0,c,ink:[0,0,0]});
+        const o=((N-1-(i/N|0))*N+i%N)*4; for (let j=0;j<3;j++) m.ink[j]+=seen[o+j]/255;
+        m.light+=c[2]; m.n++;
+        if (room[i]>m.room) { m.room=room[i]; m.at=i; }
+    }
+    const list = [...swatches.values()];
+    // The painted colour for any plain colour: a mix of what the painter made of the plain colours most like it.
+    const mixed = c => {
+        let all=0, light=0, near2=1; const ink=[0,0,0];
+        for (const m of list) { const d=Math.hypot(m.c[0]-c[0],m.c[1]-c[1]), w=(Math.exp(-(d*d)/.0009)+1e-7)*m.n; all+=w; light+=w*m.light/m.n; near2=Math.min(near2,d); for (let j=0;j<3;j++) ink[j]+=w*m.ink[j]/m.light; }
+        return {ink:ink.map(v=>v/all), light:light/all, known:Math.exp(-near2*near2/.004)};
+    };
+    // Rounded parts: the corners share one direction, so that light and paint run on smoothly.
+    const flat = new Float32Array(n), slant = new Float32Array(n), spot = new Int32Array(n), first = new Map(), next = new Int32Array(n).fill(-1);
+    for (let t=0;t<n;t+=3) {
+        const o=t*6, ax=mesh[o+6]-mesh[o], ay=mesh[o+7]-mesh[o+1], az=mesh[o+8]-mesh[o+2], bx=mesh[o+12]-mesh[o], by=mesh[o+13]-mesh[o+1], bz=mesh[o+14]-mesh[o+2];
+        const x=ay*bz-az*by, y=az*bx-ax*bz, z=ax*by-ay*bx, len=Math.sqrt(x*x+y*y+z*z)||1;
+        flat[t]=x/len; flat[t+1]=y/len; flat[t+2]=z/len;
+        for (let i=t;i<t+3;i++) {
+            const k=(Math.round(mesh[i*6]*500)*73856093 ^ Math.round(mesh[i*6+1]*500)*19349663 ^ Math.round(mesh[i*6+2]*500)*83492791)|0, f=first.get(k);
+            if (f===undefined) { first.set(k,i); spot[i]=i; } else { spot[i]=f; next[i]=next[f]; next[f]=i; }
+        }
+    }
+    for (let i=0;i<n;i++) {
+        const t=i-i%3, vx=flat[t], vy=flat[t+1], vz=flat[t+2]; let sx=0,sy=0,sz=0,other=0;
+        for (let k=spot[i];k>=0;k=next[k]) {
+            const u=k-k%3, same=flat[u]*vx+flat[u+1]*vy+flat[u+2]*vz, g=same<0?-1:1;
+            if (same*g>.7) { sx+=flat[u]*g; sy+=flat[u+1]*g; sz+=flat[u+2]*g; if (same*g<.9995) other=1; }
+        }
+        const len=Math.sqrt(sx*sx+sy*sy+sz*sz)||1, a=Math.abs(normalView(sx/len,sy/len,sz/len,mesh[i*6],mesh[i*6+1],mesh[i*6+2]));
+        slant[i] = other ? a : a>.05 ? Math.max(.3,a) : 0;
+    }
+    const out = new Float32Array(n*17), known = new Map();
+    let wide=1, high=1;
+    { const a=toView(0,0,0), b=toView(1,0,0), c=toView(0,1,0); const w=own?a[2]:1; wide=Math.abs(b[0]-a[0])/w||1; high=Math.abs(c[1]-a[1])/w||1; }
+    for (let t=0;t<n;t+=3) {
+        const o=t*6, nx=flat[t], ny=flat[t+1], nz=flat[t+2];
+        let faces = 1;
+        const same = Math.round(mesh[o+3]*60)*4096+Math.round(mesh[o+4]*60)*64+Math.round(mesh[o+5]*60);
+        let found = known.get(same);
+        if (!found) {
+            const c = colour(t); let best=null, score=1e9;
+            for (const m of list) { const k=Math.hypot(m.c[0]-c[0],m.c[1]-c[1])*4+Math.abs(m.c[2]-c[2])*.3+.5/(m.room+1); if (k<score) { score=k; best=m; } }
+            known.set(same, found = [best?(best.at%N+.5)/N:.5, best?((best.at/N|0)+.5)/N:.5, best?Math.max(.4,best.room*.7)/N:.002, list.length ? mixed(c) : null]);
+        }
+        const [cx,cy,r,tint] = found;
+        if (!own) {
+            // A piece hides parts of itself too: judge every triangle by its middle.
+            const mx=(view[t*3]+view[t*3+3]+view[t*3+6])/3*N|0, my=(view[t*3+1]+view[t*3+4]+view[t*3+7])/3*N|0, mz=(view[t*3+2]+view[t*3+5]+view[t*3+8])/3;
+            if (mx>=0&&my>=0&&mx<N&&my<N&&nz>0&&mz-depth[my*N+mx]>.06*(far-near)+.02) faces=0;
+        }
+        const ax=Math.abs(nx), ay=Math.abs(ny), az=Math.abs(nz);
+        for (let j=0;j<3;j++) {
+            const i=o+j*6, x=mesh[i],y=mesh[i+1],z=mesh[i+2];
+            const ta = ax>ay&&ax>az ? z : x, tb = ax>ay&&ax>az ? y : ay>az ? z : y, k=(t+j)*17;
+            out[k]=x; out[k+1]=y; out[k+2]=z; out[k+3]=view[(t+j)*3]; out[k+4]=view[(t+j)*3+1]; out[k+5]=own?view[(t+j)*3+2]:1;
+            out[k+6]=cx; out[k+7]=cy; out[k+8]=out[k+9]=r; out[k+10]=ta*wide/r; out[k+11]=tb*high/r; out[k+12]=1; out[k+13]=faces*slant[t+j];
+            // Bright and dark come from each corner, colour from the painting.
+            const at=(t+j)*17+14, sum=(mesh[i+3]+mesh[i+4]+mesh[i+5]+.02)/3;
+            for (let q=0;q<3;q++) out[at+q] = tint ? Math.min(1,tint.known*tint.ink[q]*Math.pow(sum,.5)*Math.pow(tint.light,.5)+(1-tint.known)*Math.min(1,mesh[i+3+q]*1.15)) : mesh[i+3+q];
+        }
+    }
+    const made = {data:out, depth, N, near, far, mesh};
+    painted.set(key,made);
+    while (painted.size>150) painted.delete(painted.keys().next().value);
+    return made;
+}
+/** For the Moon: its own light and dark side matters more than the painter's light. */
+function ownLight(made) {
+    const out = made.data.slice(), m = made.mesh;
+    for (let i=0;i<m.length/6;i++) { out[i*17+12]=(m[i*6+3]+m[i*6+4]+m[i*6+5])*.4/.86; out[i*17+13]=1; }
+    return {...made, data:out};
 }
 
 /** A soft round spot: the shadow under a scene, or the light over a town. */
@@ -286,17 +408,43 @@ class Renderer {
         gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);
         return arr.length/6;
     }
-    /** Get the painted pieces of a lesson ready; the plain model is shown if one is missing. */
+    /** Get the painted model ready; the plain model is shown if a painting is missing. */
     async loadCutouts(id) {
-        const names = id.endsWith("_both") ? [id.slice(0,-4)+"0",id.slice(0,-4)+"1"] : [id];
+        const names = id.startsWith("learn_") && id.endsWith("_both") ? [id.slice(0,-4)+"0",id.slice(0,-4)+"1"] : [id];
         if (typeof HOW === "undefined" || names.some(n => !HOW.scenes[n])) return null;
         const half = async name => {
-            const [art,x0,y0,x1,y1,parts] = HOW.scenes[name], spec = data.models[name];
+            const [art,x0,y0,x1,y1,parts] = HOW.scenes[name], s = data.models[name];
             const wanted = [art, ...parts.filter(Boolean).map(p=>p[0])].filter(n=>n!=="haze");
-            const [model,track,images,...pieces] = await Promise.all([getGeometry(name), getGeometry(name+"_track"),
-                Promise.all(wanted.map(cutImage)), ...(spec.parts||[]).map(p=>getGeometry(p.id))]);
+            const [model,track,images,...pieces] = await Promise.all([getGeometry(name), s.fps ? getGeometry(name+"_track") : null,
+                Promise.all(wanted.map(cutImage)), ...(s.parts||[]).map(p=>getGeometry(p.id))]);
             if (images.some(i=>!i)) return null;
-            return {art, box:[x0,y0,x1,y1], parts, spec, track, model, pieces, images:new Map(wanted.map((n,i)=>[n,images[i]]))};
+            const picture = new Map(wanted.map((n,i)=>[n,images[i]]));
+            const D=s.depth||4.35, S=s.scale, L=s.lift, t=s.pitch*Math.PI/180, q=s.yaw*Math.PI/180, ct=Math.cos(t),st=Math.sin(t),cq=Math.cos(q),sq=Math.sin(q);
+            const turn = (x,y,z) => { const b=ct*y-st*z, c=st*y+ct*z; return [cq*x+sq*z,b,cq*z-sq*x]; };
+            const base = paintedMesh(name+art, model, picture.get(art), (x,y,z) => {
+                const [a,b,c]=turn(x*S,y*S,z*S), d=D-c; return [((a*D)/S-x0*d)/(x1-x0), (((b+L)*D-L*d)/S-y0*d)/(y1-y0), d];
+            }, (nx,ny,nz,x,y,z) => {
+                const n=turn(nx,ny,nz), at=turn(x*S,y*S,z*S), e=[-at[0],-at[1]-L,D-at[2]]; return (n[0]*e[0]+n[1]*e[1]+n[2]*e[2])/Math.hypot(...e);
+            }, true);
+            // The Earth of "Day and night" keeps its own light; only its sea and land get softer, natural colours.
+            if (s.day) { const m = pieces[0] = pieces[0].slice(); for (let i=0;i<m.length;i+=6) {
+                const land = m[i+4]>m[i+5], [x,y,z]=[m[i],m[i+1],m[i+2]], v = .5+.25*Math.sin(x*5+z*3)+.25*Math.sin(y*7-x*4+z*6);
+                m.set(land ? [.36+.26*v,.58+.08*v,.26+.08*v] : [.10+.05*v,.40+.09*v,.66+.09*v], i+3); } }
+            const poses = i => track ? track.subarray(i*16,i*16+16) : null;
+            const made = pieces.map((mesh,i) => {
+                const p = parts[i];
+                if (!p || p[0]==="haze") return null;
+                const [n,way,a0,b0,a1,b1] = p;
+                let R = null;
+                if (way==="flat") for (let f=i;f<track.length/16&&!R;f+=pieces.length) { const m=poses(f), k=Math.hypot(m[0],m[1],m[2]); if (k>.02) R=Array.from(m,v=>v/k); }
+                // Wings and flippers were painted from above, the bee from its side.
+                if (way==="top") R=[1,0,0,0, 0,0,1,0, 0,-1,0,0]; else if (way==="side") R=[0,0,1,0, 0,1,0,0, -1,0,0,0];
+                const spin = (x,y,z) => R ? [R[0]*x+R[4]*y+R[8]*z,R[1]*x+R[5]*y+R[9]*z,R[2]*x+R[6]*y+R[10]*z] : [x,y,z];
+                const mesh3 = paintedMesh(s.parts[i].id+n, mesh, picture.get(n), (x,y,z) => { const v=spin(x,y,z); return [(v[0]-a0)/(a1-a0),(v[1]-b0)/(b1-b0),-v[2]]; },
+                    (x,y,z) => spin(x,y,z)[2], false);
+                return way==="moon" ? ownLight(mesh3) : mesh3;
+            });
+            return {name, art, box:[x0,y0,x1,y1], parts, spec:s, track, base, made, pieces, images:picture, buffers:[]};
         };
         const halves = await Promise.all(names.map(half));
         return halves.some(h=>!h) ? null : halves;
@@ -309,6 +457,7 @@ class Renderer {
         c.width = up(image.naturalWidth); c.height = up(image.naturalHeight);
         c.getContext("2d").drawImage(image,0,0,c.width,c.height);
         const t = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D,t);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
@@ -317,86 +466,116 @@ class Renderer {
         for (const side of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,side,gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        const sharp = this.sharp === undefined ? (this.sharp = gl.getExtension("EXT_texture_filter_anisotropic")) : this.sharp;
+        if (sharp) gl.texParameteri(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,4);
         this.textures.set(name,t);
         while (this.textures.size > 40) { const [old,gone]=this.textures.entries().next().value; gl.deleteTexture(gone); this.textures.delete(old); }
         return t;
     }
+    /** How far away the painter saw each spot of a scene, so that hidden things do not get the paint of what hides them. */
+    frontMap({depth,N,near,far}) {
+        const gl = this.gl, bytes = new Uint8Array(N*N*4), size = (far-near)*1.05||1;
+        for (let i=0;i<N*N;i++) {
+            // Something nearer right beside this spot: its painted edge may have spilled over, so count the spot as hidden.
+            let d = depth[i]; if (d>1e8) { d=-1e9; for (const k of [1,-1,N,-N]) { const v=depth[i+k]; if (v<1e8 && v>d) d=v; } }
+            else for (const k of [1,-1,N,-N]) for (const far2 of [1,2]) {
+                const v=depth[i+k*far2], back=depth[i-k]; if (v<1e8 && d-v>.05+(back<1e8?2.5*far2*Math.max(0,back-depth[i]):0)) { d=v; break; }
+            }
+            const v = d<-1e8 ? 1 : Math.min(.9999,Math.max(0,(d-near)/size)); const hi=Math.floor(v*255);
+            bytes[i*4]=hi; bytes[i*4+1]=Math.floor((v*255-hi)*255); bytes[i*4+3]=255;
+        }
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D,t);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+        for (const side of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,side,gl.CLAMP_TO_EDGE);
+        for (const f of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,f,gl.NEAREST);
+        return {t, range:[near,size]};
+    }
     useCutouts(halves) {
-        if (this.cutouts) for (const h of this.cutouts) for (const b of [h.base,...h.buffers]) this.gl.deleteBuffer(b);
+        const gl = this.gl;
+        if (this.cutouts) for (const h of this.cutouts) { for (const b of [h.buffer,...h.buffers]) gl.deleteBuffer(b); gl.deleteTexture(h.front.t); }
         this.cutouts = halves;
         if (!halves) return;
-        const gl = this.gl;
-        if (!this.cut) {
-            this.cut = program(gl,cutVertex,cutFragment,["model","camera","projection","box","spin","at","part","tilt","offset","depths","skin","zoom","art","clear"]);
-            this.quad = gl.createBuffer();
-            this.upload(this.quad,new Float32Array([0,0,0,0,0,0, 1,0,0,0,0,0, 1,1,0,0,0,0, 0,0,0,0,0,0, 1,1,0,0,0,0, 0,1,0,0,0,0]));
+        const fill = array => { const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW); return b; };
+        if (!this.paint) {
+            this.paint = program(gl,paintVertex,paintFragment,["model","camera","projection","box","part","tilt","offset","lean","flat2","zoom","art","front","clear","lit","hidden","range"]);
+            for (const name of ["p","view","patchAt","more","mean"]) this.paint["a_"+name] = gl.getAttribLocation(this.paint.id,name);
+            const q = new Float32Array(6*17); [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]].forEach((c,i)=>q.set(c,i*17));
+            this.quad = fill(q);
         }
         for (const h of halves) {
-            h.base = gl.createBuffer(); h.count = this.upload(h.base,h.model);
-            h.buffers = h.pieces.map(()=>gl.createBuffer());
-            h.counts = h.pieces.map((p,i)=>this.upload(h.buffers[i],p));
             h.images.set("shadow",soft("24,34,60",.42)); h.images.set("haze",soft("255,214,130",.8));
+            h.front = this.frontMap(h.base);
+            h.buffer = fill(h.base.data);
+            h.buffers = h.pieces.map((p,i)=>fill(h.made[i] ? h.made[i].data : p));
             for (const [name,image] of h.images) this.texture(name,image);
         }
     }
-    drawCutouts(camera, f, aspect, shiftX, shiftY, sway, eye, time) {
-        const gl = this.gl, c = this.cut, solid = this.solid, two = this.cutouts.length === 2;
-        const bind = buffer => {
-            gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-            gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0); gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
-        };
+    drawCutouts(f, aspect, shiftX, shiftY, spin, tip, eye, time, scenes=this.cutouts) {
+        const gl = this.gl, c = this.paint, solid = this.solid, two = scenes.length === 2;
+        const straight = [1,0,1,0];
+        const fields = on => { for (const [name,size,from] of [["p",3,0],["view",3,3],["patchAt",4,6],["more",4,10],["mean",3,14]]) {
+            const at = c["a_"+name]; if (on) { gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at,size,gl.FLOAT,false,68,from*4); } else if (at>1) gl.disableVertexAttribArray(at); } };
         gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-        this.cutouts.forEach((h,k) => {
+        scenes.forEach((h,k) => {
             const s = h.spec, depth = s.depth || 4.35, zoom = two ? .68 : 1, n = h.pieces.length;
             const offset = [shiftX + (two ? (k?1.3:-1.3)*s.scale*f/aspect/depth : 0), shiftY + (1-zoom)*s.lift*f/depth];
-            const angle = s.pitch*Math.PI/180, tilt = [Math.cos(angle),Math.sin(angle)];
-            const model = [s.scale,Math.cos(sway),Math.sin(sway),s.lift];
-            const both = (p,scale) => {
-                gl.uniform4fv(p.camera,camera); gl.uniform2fv(p.offset,offset); gl.uniform2fv(p.tilt,tilt);
-                gl.uniform4f(p.projection,f/aspect*scale,f*scale,eye,-depth); gl.uniform4fv(p.model,model);
-            };
-            gl.useProgram(c.id); both(c,1); gl.uniform1f(c.zoom,zoom); gl.uniform1i(c.art,0);
-            gl.useProgram(solid.id); both(solid,zoom); gl.uniform3f(solid.sunlight,0,0,0);
-            const paint = (name,box,skin,spin,at,depths,pose,buffer,count) => {
-                gl.useProgram(c.id); bind(buffer);
+            const angle = s.pitch*Math.PI/180, tilt = [Math.cos(angle),Math.sin(angle)], turn = s.yaw*Math.PI/180+spin;
+            const paint = (name,buffer,count,pose,{box,clear=1,lit=0,own=0}={}) => {
+                gl.useProgram(c.id); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); fields(true);
+                gl.uniform2fv(c.offset,offset); gl.uniform2fv(c.tilt,tilt); gl.uniform2f(c.lean,Math.cos(tip),Math.sin(tip));
+                gl.uniform4f(c.projection,f/aspect,f,eye,-depth); gl.uniform1f(c.zoom,zoom);
+                gl.uniform4f(c.model,s.scale,Math.cos(box?0:turn),Math.sin(box?0:turn),s.lift);
+                gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,h.front.t); gl.activeTexture(gl.TEXTURE0);
                 gl.bindTexture(gl.TEXTURE_2D,this.texture(name,h.images.get(name)));
-                gl.uniform4fv(c.box,box); gl.uniform1f(c.skin,skin); gl.uniform4fv(c.spin,spin); gl.uniform3fv(c.at,at);
-                gl.uniform1f(c.clear,WATER.get(name) || 1);
-                gl.uniform2fv(c.depths,depths); gl.uniformMatrix4fv(c.part,false,pose);
+                gl.uniform1i(c.art,0); gl.uniform1i(c.front,1); gl.uniform2fv(c.range,h.front.range);
+                gl.uniform4fv(c.box,box||[0,0,1,1]); gl.uniform1f(c.flat2,box?1:0); gl.uniform1f(c.clear,clear);
+                gl.uniform1f(c.lit,lit); gl.uniform1f(c.hidden,own); gl.uniformMatrix4fv(c.part,false,pose);
                 gl.drawArrays(gl.TRIANGLES,0,count);
+                fields(false);
             };
-            // The painted scene, then its model as an invisible mask.
+            const plain = (buffer,count,pose,sun) => {
+                gl.useProgram(solid.id); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.enableVertexAttribArray(1);
+                gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0); gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
+                gl.uniform4fv(solid.camera,straight); gl.uniform2fv(solid.offset,offset);
+                // The plain program knows no tip; add it to the tilt, which is the same as long as the turn is small.
+                gl.uniform2f(solid.tilt,Math.cos(angle+tip),Math.sin(angle+tip));
+                gl.uniform4f(solid.projection,f/aspect*zoom,f*zoom,eye,-depth); gl.uniform4f(solid.model,s.scale,Math.cos(turn),Math.sin(turn),s.lift);
+                if (sun) gl.uniform3f(solid.sunlight,-pose[0],-pose[4],-pose[8]);
+                gl.uniformMatrix4fv(solid.part,false,pose);
+                gl.drawArrays(gl.TRIANGLES,0,count);
+                gl.uniform3f(solid.sunlight,0,0,0);
+            };
             gl.clear(gl.DEPTH_BUFFER_BIT);
             gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
             const [left,low,right] = h.box, wide = (right-left)*.06;
-            paint("shadow",[left-wide,low-.13,right+wide,low+.2],0,[1,0,0,2],[0,0,0],[0,0],identity,this.quad,6);
-            paint(h.art,h.box,0,[1,0,0,2],[0,0,0],[0,0],identity,this.quad,6);
-            gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.colorMask(false,false,false,false);
-            gl.useProgram(solid.id); bind(h.base); gl.uniformMatrix4fv(solid.part,false,identity); gl.drawArrays(gl.TRIANGLES,0,h.count);
-            gl.colorMask(true,true,true,true);
-            const frame = Math.round(Math.min(time,s.duration)*s.fps);
-            const pieces = h.parts.map((art,i) => {
-                const m = h.track.subarray((frame*n+i)*16,(frame*n+i)*16+16);
-                return {art,i,m,z:m[14]+(art?art[6]*Math.hypot(m[8],m[9],m[10])+(WATER.has(art[0])?1:0):0)};
-            }).filter(p=>Math.hypot(p.m[0],p.m[1],p.m[2])>.004 && Math.hypot(p.m[4],p.m[5],p.m[6])>.004).sort((a,b)=>a.z-b.z);
-            for (const {art,i,m} of pieces) {
-                if (!art || art[1]==="moon") {
-                    gl.disable(gl.BLEND); gl.depthMask(true);
-                    if (art) paint(art[0],art.slice(2,6),1,[1,0,0,0],[0,0,0],[0,0],m,h.buffers[i],h.counts[i]);
-                    else { gl.useProgram(solid.id); bind(h.buffers[i]); gl.uniformMatrix4fv(solid.part,false,m); gl.drawArrays(gl.TRIANGLES,0,h.counts[i]); }
-                    continue;
+            if (!AFLOAT.has(h.name)) paint("shadow",this.quad,6,identity,{box:[left-wide,low-.13,right+wide,low+.2]});
+            gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+            paint(h.art,h.buffer,h.base.data.length/17,identity,{own:ROUND.has(h.name)?0:1});
+            const last = [];
+            h.parts.forEach((art,i) => {
+                const list = s.parts[i].poses, m = h.track ? h.track.subarray((Math.round(Math.min(time,s.duration)*s.fps)*n+i)*16).subarray(0,16)
+                    : list[Math.round(Math.min(1,time/(s.duration||1))*(list.length-1))];
+                if (Math.hypot(m[0],m[1],m[2])<.004 || Math.hypot(m[4],m[5],m[6])<.004) return;
+                if (!art) return plain(h.buffers[i],h.pieces[i].length/6,m,s.day&&i===0);
+                if (art[0]==="haze" || WATER.has(art[0])) return last.push([art,i,m]);
+                paint(art[0],h.buffers[i],h.made[i].data.length/17,m,{lit:art[1]==="moon"?1:0});
+            });
+            for (const [art,i,m] of last) {
+                if (art[0]==="haze") {
+                    const [,,x0,y0,x1,y1] = art, sx=Math.hypot(m[0],m[1],m[2]), sy=Math.hypot(m[4],m[5],m[6]);
+                    gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.DEPTH_TEST);
+                    paint("haze",this.quad,6,identity,{box:[m[12]+x0*sx,m[13]+y0*sy,m[12]+x1*sx,m[13]+y1*sy]});
+                } else {
+                    // Only the nearest side of the water: first its depth, then its colour.
+                    gl.colorMask(false,false,false,false); paint(art[0],h.buffers[i],h.made[i].data.length/17,m);
+                    gl.colorMask(true,true,true,true); gl.enable(gl.BLEND);
+                    paint(art[0],h.buffers[i],h.made[i].data.length/17,m,{clear:WATER.get(art[0])});
                 }
-                gl.enable(gl.BLEND); gl.depthMask(false);
-                const [name,turn,x0,y0,x1,y1,z,front] = art, ahead = (front-z)*Math.hypot(m[8],m[9],m[10])+.004;
-                if (turn==="pose") paint(name,[x0,y0,x1,y1],0,[1,0,0,0],[0,0,0],[z,ahead],m,this.quad,6);
-                else {
-                    const sx = Math.hypot(m[0],m[1],m[2]), sy = turn==="flat" ? sx : Math.hypot(m[4],m[5],m[6]);
-                    const a = turn==="flat" ? 0 : Math.atan2(-m[4],m[5]);
-                    paint(name,[x0*sx,y0*sy,x1*sx,y1*sy],0,[Math.cos(a),Math.sin(a),0,1],[m[12],m[13],m[14]],[0,turn==="flat"?.3:ahead],identity,this.quad,6);
-                }
+                gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
             }
-            gl.disable(gl.BLEND); gl.depthMask(true);
         });
+        gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
     }
     async loadPhoto(id) {
         const img = new Image();
@@ -431,9 +610,10 @@ class Renderer {
             getGeometry(id),theme===null||this.thumbnail?null:getGeometry("habitat_"+theme),
             spec.fps ? getGeometry(id+"_track") : null,...components.map(getGeometry)
         ]);
-        const halves = id.startsWith("learn_") && !choices ? await this.loadCutouts(id) : null;
+        const all = choices && typeof HOW !== "undefined" ? await Promise.all(choices.map(c=>this.loadCutouts(c))) : null;
+        const halves = !choices && typeof HOW !== "undefined" ? await this.loadCutouts(id) : null;
         if (request!==this.requestId) return false;
-        this.useCutouts(halves);
+        this.useCutouts(halves || (all && all.every(Boolean) ? all.flat() : null));
         this.spec = spec;
         this.track = track;
         this.modelId = id;
@@ -543,6 +723,10 @@ class Renderer {
                     const obj=data.models[id], h=Math.max(1,r.height-58), lens=Math.min(3.1,2.1*r.width/h);
                     gl.viewport(Math.round(r.x*ratio),Math.round(el.height-(r.y+h)*ratio),
                                 Math.round(r.width*ratio),Math.round(h*ratio));
+                    if (this.cutouts) {
+                        const turn = reduced.matches || comfort.motion ? 0 : Math.sin(now*.0006+k)*.3;
+                        return this.drawCutouts(lens,r.width/h,0,-.16*lens/4.35,turn,0,0,0,[this.cutouts[k]]);
+                    }
                     draw(this.pieces[k],this.partCounts[k],obj.scale,obj.yaw*Math.PI/180,
                          obj.pitch*Math.PI/180,obj.lift-.16,-4.35,0,identity,lens*h/r.width,lens);
                 });
@@ -552,8 +736,11 @@ class Renderer {
                          s.still || reduced.matches || comfort.motion || paused ? 0 : Math.sin(now*.00038)*.122;
             if (this.cutouts) {
                 // A card shows the experiment half-way, when there is something to see.
-                if (small) this.drawCutouts(camera,Math.min(2.4,2.1*w/h),w/h,0,-.04,0,0,s.duration*.45);
-                else this.drawCutouts(camera,f,w/h,shiftX,shiftY,sway*.4,eye,Math.max(0,lessonTime));
+                const time = this.modelId.startsWith("learn_") ? lessonTime : this.modelId.startsWith("lab_") ? labTime : storyTime;
+                // Dragging turns the model itself. It also turns a little by itself, to show that it is solid.
+                const own = timed() ? turnAngle : paused&&!split || s.still || reduced.matches || comfort.motion ? 0 : Math.sin(now*.00045)*.24;
+                if (small) this.drawCutouts(Math.min(2.4,2.1*w/h),w/h,0,-.04,-.22,0,0,(s.duration||0)*.45);
+                else this.drawCutouts(f,w/h,shiftX,shiftY,own-yaw*1.6,Math.max(-.5,Math.min(.9,-pitch)),eye,Math.max(0,time));
                 continue;
             }
             const depth=s.depth || 4.35;
@@ -597,6 +784,9 @@ function trimmed(canvas) {
 }
 async function makeThumbnail(id) {
     if (thumbnails.has(id)) return thumbnails.get(id);
+    // A model without moving pieces: its painting is the picture.
+    const still = typeof HOW !== "undefined" && HOW.scenes[id];
+    if (still && !still[5].length) { thumbnails.set(id,"how/"+still[0]+".webp"); return thumbnails.get(id); }
     if (await cards.set(0,id)) {
         cards.draw(0);
         const url = trimmed(cards.el);
@@ -604,14 +794,19 @@ async function makeThumbnail(id) {
         return url;
     }
 }
+let busy = null;
 async function fillCards(entries, token) {
     // Ask for all painted pieces at once; the cards themselves are drawn one after the other.
     if (typeof HOW !== "undefined") for (const [,id] of entries) {
         const scene = HOW.scenes[id];
         if (scene && !thumbnails.has(id)) for (const name of [scene[0], ...scene[5].filter(Boolean).map(p=>p[0])]) if (name!=="haze") cutImage(name);
     }
+    // The big scene first: wait until it stands there.
+    await new Promise(done => setTimeout(done,20));
+    await busy;
     for (const [img,id] of entries) {
         if (token !== generation) return;
+        await new Promise(done => setTimeout(done));
         const source = await makeThumbnail(id);
         if (source && token === generation) img.src = source;
     }
@@ -841,7 +1036,7 @@ function shelf(label,entries,selected,change,wide=false) {
             pic.alt="";
             pic.draggable=false;
             b.append(pic);
-            if(entry.id.startsWith("learn_")) b.classList.add("lessonCard");
+            if(typeof HOW!=="undefined" && HOW.scenes[entry.id]) b.classList.add("lessonCard");
             images.push([pic,entry.id]);
         } else if(entry.number !== undefined) {
             const big=document.createElement("span");
@@ -1732,7 +1927,7 @@ function drawPage() {
     mediaState(watching);
     if(watching) watchControls();
     if(mode!=="photo" && !watching)
-        renderer.set(artName?null:theme,id,objects3d).catch(e=>{if(token===generation) report(e.message)});
+        busy = renderer.set(artName?null:theme,id,objects3d).catch(e=>{if(token===generation) report(e.message)});
 }
 
 function describeStudio(act, panel) {
